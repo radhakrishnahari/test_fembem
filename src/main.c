@@ -1,0 +1,205 @@
+#if defined(HAVE_CONFIG_H)
+#include <config.h>
+#endif
+/* ######################################################################### */
+/* ######################################################################### */
+/* #######                                                            ###### */
+/* #######                   Procedure PRINCIPALE                     ###### */
+/* #######                                                            ###### */
+/* ######################################################################### */
+/* ######################################################################### */
+#define ___TEST_FEMBEM___ 1
+
+#include "main.h"
+
+/*! \brief Main routine
+  \return 0 for success
+*/
+int main(int argc, char **argv) {
+  int ierr ;
+  double step ;
+
+  /* ------------------------------------------------------------------------- */
+  /* ----------------------  INITIATION DE MPF (PARALLELE)  -------------------*/
+  /* ------------------------------------------------------------------------- */
+
+  ierr=SCAB_Init(&argc, &argv) ; CHKERRQ(ierr) ;
+
+  ierr=readFlagsTestHMAT(&argc, &argv) ; CHKERRQ(ierr) ;
+
+  /* ------------------------------------------------------------------------- */
+  /* ---------------------  DECODAGE DE LA LIGNE D'OPTIONS  -------------------*/
+  /* ------------------------------------------------------------------------- */
+
+  /* --- Numerical method and matrix content we want to test (_bem is default) --- */
+  if (MpfArgHasName(&argc, argv, 1, "--bem") > 0) {
+    testedModel = _bem ;
+    Mpf_printf(MPI_COMM_WORLD, "Testing: BEM (dense matrix).\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "--fem") > 0) {
+    testedModel = _fem ;
+    Mpf_printf(MPI_COMM_WORLD, "Testing : FEM (sparse matrix).\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "--fembem") > 0) {
+    testedModel = _fembem ;
+    Mpf_printf(MPI_COMM_WORLD, "Testing : FEM-BEM (coupled dense/sparse matrices).\n") ;
+  }
+
+  if (MpfArgHasName(&argc, argv, 1, "-v")) {
+    verboseTest=1 ;
+    Mpf_printf(MPI_COMM_WORLD, "Mode verbose\n") ;
+  }
+  if (MpfArgGetInt(&argc, argv, 1, "-nbpts", &nbPts)) {
+    Mpf_printf(MPI_COMM_WORLD, "Reading nbPts = %d\n", nbPts) ;
+  }
+
+  switch(testedModel){
+    case _bem: // 2D mesh
+      nbPtsBEM = nbPts;
+      nbPtsMain = nbPts;
+      ierr=initCylinder(&argc, &argv) ; CHKERRQ(ierr) ; break;
+    case _fem:
+    case _fembem: // 3D mesh
+      ierr=initPipe(&argc, &argv) ; CHKERRQ(ierr) ; break;
+    default:
+      SETERRQ(1, "Incorrect value testedModel=%d");
+      break;
+  }
+
+  if (MpfArgGetInt(&argc, argv, 1, "-nbrhs", &nbRHS)) {
+    Mpf_printf(MPI_COMM_WORLD, "Reading nbRHS = %d\n", nbRHS) ;
+  }
+  if (MpfArgGetInt(&argc, argv, 1, "-sparserhs", &sparseRHS)) {
+    Mpf_printf(MPI_COMM_WORLD, "Reading sparseRHS = %d\n", sparseRHS) ;
+  }
+
+  /* Added detail on the main cylinder */
+  if (MpfArgHasName(&argc, argv, 1, "-with_detail")) {
+    useDetail = 1;
+    ASSERTQ(testedModel==_bem); // detail is not (yet) compatible with FEM
+    Mpf_printf(MPI_COMM_WORLD, "Add an overmeshed detail");
+  }
+
+  /* Wavelength */
+  if (MpfArgGetDouble(&argc, argv, 1, "-lambda", &lambda)) {
+    Mpf_printf(MPI_COMM_WORLD, "Reading lambda = %f\n", lambda) ;
+  }
+  /* Points per wavelength */
+  if (MpfArgGetDouble(&argc, argv, 1, "-ptsperlambda", &ptsPerLambda)) {
+    Mpf_printf(MPI_COMM_WORLD, "Reading ptsPerLambda = %f\n", ptsPerLambda) ;
+    if (lambda!=-1.)
+      SETERRQ(1, "Can not use both -lambda and -ptsPerLambda.") ;
+    ierr = getMeshStep(&step) ;
+    lambda = ptsPerLambda*step ;
+    Mpf_printf(MPI_COMM_WORLD, "   Setting lambda= = %f\n", lambda) ;
+  }
+  if (lambda==-1.) lambda=1. ; /* Default value */
+
+  if (useDetail == 1) {
+    //ici on est sur que lambda est initialise, ce dont on a besoin 
+    // pour le setting de
+    ierr = initCylinderDetail(&argc, &argv) ; CHKERRQ(ierr) ;
+  }
+
+  /* --- Choice of the matrix symmetry (true by default) --- */
+  if (MpfArgHasName(&argc, argv, 1, "--sym") > 0) {
+    symMatSolver = 1 ;
+    symMatContent = 1 ;
+    Mpf_printf(MPI_COMM_WORLD, "Testing: Symmetric matrices and solvers.\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "--nosym") > 0) {
+    symMatSolver = 0 ;
+    symMatContent = 0 ;
+    Mpf_printf(MPI_COMM_WORLD, "Testing: Non-Symmetric matrices and solvers (HMAT only).\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "--symcont") > 0) {
+    symMatSolver = 0 ;
+    symMatContent = 1 ;
+    Mpf_printf(MPI_COMM_WORLD, "Testing: Symmetric matrices and non symmetric solvers.\n") ;
+  }
+  if (symMatContent==1 && MpfArgHasName(&argc, argv, 1, "--posdef") > 0) {
+    symMatContent = 2 ;
+    Mpf_printf(MPI_COMM_WORLD, "Testing: Positive definite matrices.\n") ;
+  }
+
+  /* --- Choix de l'arithmetique de calcul (default is '-z') --- */
+  if (MpfArgHasName(&argc, argv, 1, "-s") > 0) {
+    simplePrec = 1 ; 
+    stype=SIMPLE_PRECISION ; /* For the fmm, it will be changed below depending on the FMM algo selected */
+    complexALGO=0;
+    Mpf_printf(MPI_COMM_WORLD, "Simple Precision\n");
+  }
+  if (MpfArgHasName(&argc, argv, 1, "-d") > 0) {
+    simplePrec = 0 ;
+    stype=DOUBLE_PRECISION ; /* For the fmm, it will be changed below depending on the FMM algo selected */
+    complexALGO=0;
+    Mpf_printf(MPI_COMM_WORLD, "Double Precision\n");
+  }
+  if (MpfArgHasName(&argc, argv, 1, "-c") > 0) {
+    simplePrec = 1 ;
+    stype=SIMPLE_COMPLEX ; /* For the fmm, it will be changed below depending on the FMM algo selected */
+    complexALGO=1;
+    Mpf_printf(MPI_COMM_WORLD, "Simple Complex\n");
+  }
+  if (MpfArgHasName(&argc, argv, 1, "-z") > 0) {
+    simplePrec = 0 ;
+    stype=DOUBLE_COMPLEX ; /* For the fmm, it will be changed below depending on the FMM algo selected */
+    complexALGO=1;
+    Mpf_printf(MPI_COMM_WORLD, "Double Complex\n");
+  }
+
+  /* --- Choix de l'algo a tester (Solve HMAT par defaut) --- */
+  if (MpfArgHasName(&argc, argv, 1, "-gemvhmat") > 0) {
+    testedAlgo = _gemvHMAT ;
+    Mpf_printf(MPI_COMM_WORLD, "Testing : gemv HMAT.\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "-solvehmat") > 0) {
+    testedAlgo = _solveHMAT ;
+    Mpf_printf(MPI_COMM_WORLD, "Testing : solve HMAT.\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "-inversehmat") > 0) {
+    testedAlgo = _inverseHMAT ;
+    Mpf_printf(MPI_COMM_WORLD, "Testing : inverse HMAT.\n") ;
+  }
+
+  /* --- Compute and display matrix norms during Hmat tests --- */
+  if (MpfArgHasName(&argc, argv, 1, "--compute_norm") > 0) {
+    computeNorm = 1 ;
+    Mpf_printf(MPI_COMM_WORLD, "Compute and display matrix norms during Hmat tests \n") ;
+  }
+
+  /* Setting remaining variables */
+  if (sparseRHS == -1) {
+    sparseRHS=(double)nbPts/20./log10((double)nbPts) ;
+    Mpf_printf(MPI_COMM_WORLD, "Setting sparseRHS = %d\n", sparseRHS) ;
+  }
+
+  Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> TEST_FEMBEM_Version = %s\n" , PACKAGE_VERSION);
+#ifdef HAVE_HMAT
+  Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> HMAT_Version = %s\n" , hmat_get_version() );
+#endif
+  Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> ScalarType = %s\n" , MPF_scalName[stype]);
+
+  /* Prepare the mesh and RHS used for the FMM/HMAT tests */
+  ierr = prepareTEST() ; CHKERRQ(ierr) ;
+
+  /* Run the test */
+  switch(testedAlgo) {
+#ifdef HAVE_HMAT
+    case _gemvHMAT:
+    case _solveHMAT:
+    case _inverseHMAT:
+      ierr = testHMAT() ; CHKERRQ(ierr) ;
+      break;
+#endif
+    default:
+      SETERRQ(1, "Unknown algorithm=%d", testedAlgo);
+      break;
+  }
+  
+  Mpf_printf(MPI_COMM_WORLD, "\nFEMBEM-test : end of computation\n");
+  
+  ierr=SCAB_Exit(&argc, argv) ;
+
+  return ierr ;
+}

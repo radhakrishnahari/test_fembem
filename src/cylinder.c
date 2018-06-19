@@ -1,0 +1,200 @@
+#if defined(HAVE_CONFIG_H)
+#include <config.h>
+#endif
+
+#include "main.h"
+
+/* ============================================================================================================ */
+
+/*! \brief Radius of the cylinder */
+double radius = 2.0 ;
+
+/*! \brief Height of the cylinder */
+double height = 4.0 ;
+
+/*! \brief Mesh step (average distance between two points) */
+double meshStep ;
+
+/*! \brief Height of the detail on the cylinder counted in number of lambda */
+double heightDetail = 0.5 ;
+
+/*! \brief Raduis of the detail on the cylinder counted in number of lambda */
+double radiusDetail = 0.02 ;
+
+/*! \brief Mesh step of the detail (average distance between two points) */
+double meshStepDetail ;
+
+/* ============================================================================================================ */
+/*! \brief Computes coordinates of point number 'i'
+
+  The points are computed on a cylinder defined by 'radius' and 'height'. The number of points is given by nbPtsMain.
+  Points are located on a helix, equally spaced in direction z and orthoradial.
+  \a i should be in [0, nbPtsMain[.
+  \param i the number of the point (input)
+  \param coord the coordinates x y z of this point (output)
+  \return 0 for success
+*/
+int computeCoordCylinderMain(int i, double *coord) {
+  static double angleStep=0. ;
+  static double zStep=0. ;
+  double theta ;
+
+  if (i<0 || i>=nbPtsMain) {
+    SETERRQ(1, "Incorrect unknown number %d, should be in [0, %d[\n", i, nbPtsMain) ;
+  }
+
+  if (angleStep==0.) {
+    /* zStep and angleStep are defined by :
+       angleStep*radius = zStep*nbPtsLoop (= meshStep)
+       angleStep*nbPtsLoop = 2.pi */
+    zStep=height/(double)nbPtsMain ;
+    angleStep=sqrt(zStep*2.*M_PI/radius) ;
+    meshStep=zStep*2.*M_PI/angleStep ;
+  }
+
+  theta = (double)i * angleStep ;
+  coord[0] = radius * sin(theta) ;
+  coord[1] = radius * cos(theta) ;
+  coord[2] = (double)i*zStep ;
+
+  return 0 ;
+}
+
+/*! \brief Computes coordinates of point number 'i' on the object (main cylinder or detail).
+
+  \a i should be in [0, nbPts[.
+  \param i the number of the point in the detail (input)
+  \param coord the coordinates x y z of this point (output)
+  \return 0 for success
+*/
+int computeCoordCylinder(int i, double *coord) {
+  ASSERTQ(i<nbPtsBEM);
+  if (useDetail && i >= nbPtsMain) {
+    i = i - nbPtsMain;
+    return computeCoordCylinderDetail(i, coord);
+  } else {
+    return computeCoordCylinderMain(i, coord);
+  }
+}
+
+/*! \brief Computes coordinates of point number 'i' of the detail placed on the main cylinder.
+
+  The points are computed on a cylinder defined by 'heightDetail' and 'radiusDetail' (values in number of wavelength).
+  The number of points is given by nbPts - nbPtsMain.
+  Points are located on a helix, equally spaced in direction y and orthoradial.
+  \a i should be in [0, nbPts - nbPtsMain[.
+  \param i the number of the point in the detail (input)
+  \param coord the coordinates x y z of this point (output)
+  \return 0 for success
+*/
+int computeCoordCylinderDetail(int i, double *coord) {
+  static double angleStep = 0. ;
+  static double zStep = 0. ;
+  double theta ;
+
+  double heightD = lambda * heightDetail ;
+  double radiusD = lambda * radiusDetail ;
+
+  if (i<0 || i>=(nbPts - nbPtsMain)) {
+    SETERRQ(1, "Incorrect unknown number %d, should be in [0, %d[\n", i, nbPts - nbPtsMain) ;
+  }
+
+  if (angleStep == 0.) {
+    /* zStep and angleStep are defined by :
+       angleStep*radius = zStep*nbPtsLoop (= meshStep)
+       angleStep*nbPtsLoop = 2.pi */
+    zStep = heightD/(double)(nbPts - nbPtsMain) ;
+    angleStep = sqrt(zStep*2.*M_PI/radiusD) ;
+    meshStepDetail = zStep*2.*M_PI/angleStep ;
+  }
+
+  /* Le detail est oriente selon y, perpendiculaire au cylindre principal, a mi-hauteur */
+  theta = (double)i * angleStep ;
+  coord[0] = radiusD * sin(theta) ;
+  coord[1] = zStep * (i+1) + radius ;
+  coord[2] = radiusD * cos(theta) + 0.5 * height ;
+
+  return 0 ;
+}
+/* ============================================================================================================ */
+double* createCylinder(void) {
+  double* result = (double*) MpfCalloc(3 * nbPts, sizeof(double));
+  int i, ierr;
+  for (i = 0; i < nbPts; i++) {
+    ierr=computeCoordCylinder(i, &(result[3*i]) ) ; CHKERRA(ierr) ;
+  }
+  return result;
+}
+/* ============================================================================================================ */
+/*! \brief Reads command line arguments defining the shape of the cylinder 
+  
+  \return 0 for success
+*/
+int initCylinder(int *argc, char ***argv) {
+  int ierr ;
+  double coord[3] ;
+
+  if (MpfArgGetDouble(argc, *argv, 1, "-radius", &radius)) {
+    Mpf_printf(MPI_COMM_WORLD, "Reading radius = %f\n", radius) ;
+  }
+  if (MpfArgGetDouble(argc, *argv, 1, "-height", &height)) {
+    Mpf_printf(MPI_COMM_WORLD, "Reading height = %f\n", height) ;
+  }
+
+  /* Calcule les coordonnees d'un point, afin de fixer meshStep (qui peut servir a fixer lambda) */
+  ierr=computeCoordCylinder(0, &(coord[0])) ; CHKERRQ(ierr) ;
+
+  return 0 ;
+}
+
+int initCylinderDetail(int *argc, char ***argv) {
+  int ierr ;
+  double coord[3] ;
+  double step=0;
+
+
+  // ATTENTION : LES MESURES DU CYLINDRE DU DETAIL SONT EN NOMBRE DE LAMBDA
+
+  if (MpfArgGetDouble(argc, *argv, 1, "-radius_detail", &radiusDetail)) {
+    Mpf_printf(MPI_COMM_WORLD, "Reading radius of the detail = %f\n", radiusDetail) ;
+  }
+  if (MpfArgGetDouble(argc, *argv, 1, "-height_detail", &heightDetail)) {
+    Mpf_printf(MPI_COMM_WORLD, "Reading height of the detail = %f\n", heightDetail) ;
+  }
+  if (MpfArgGetDouble(argc, *argv, 1, "-ptsperlambda_detail", &ptsPerLambdaDetail)) {
+    Mpf_printf(MPI_COMM_WORLD, "Reading height of the detail = %f\n", ptsPerLambdaDetail) ;
+  }
+
+  if (ptsPerLambdaDetail == -1) {
+    getMeshStep(&step);
+    ptsPerLambdaDetail = 10*lambda/step; // par defaut, on est 10 fois plus maille
+  }
+
+  step = lambda/ptsPerLambdaDetail;
+
+  /* Nombre de points sur le detail = superficie du cylindre (2.pi.R.h.lambda^2) divise par superficie d'une "maille" (step^2) */
+  nbPts += ceil(2*M_PI*lambda*lambda*heightDetail*radiusDetail/(step*step));
+
+  /* Calcule les coordonnees d'un point, afin de fixer meshStepDetail (qui peut servir a fixer lambda) */
+  ierr = computeCoordCylinder(nbPtsMain, &(coord[0]) ) ; CHKERRQ(ierr) ;
+
+  return 0 ;
+}
+
+/* ============================================================================================================ */
+int getMeshStep(double *m) {
+  if (meshStep==0.)
+    SETERRQ(1, "meshStep not yet initialized. Come back later.") ;
+
+  *m = meshStep ;
+  return 0 ;
+}
+
+int getMeshStepDetail(double *m) {
+  if (meshStepDetail == 0.)
+    SETERRQ(1, "meshStepDetail not yet initialized. Come back later.") ;
+
+  *m = meshStepDetail ;
+  return 0 ;
+}
+/* ============================================================================================================ */

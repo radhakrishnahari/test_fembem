@@ -1,0 +1,140 @@
+# Main CMakeLists.txt cmake file for hmat-comparison test project
+#
+
+cmake_minimum_required(VERSION 2.8.12)
+
+# Set CMAKE_BUILD_TYPE to Release by default.
+# Must be done before calling project()
+if(CMAKE_BUILD_TYPE MATCHES "^CMAKE_BUILD_TYPE$")
+    set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Choose the type of build, options are: None(CMAKE_C_FLAGS used) Debug Release RelWithDebInfo MinSizeRel." FORCE)
+    set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS "" Release Debug RelWithDebInfo MinSizeRel)
+endif()
+
+project(test_fembem C)
+string(TOUPPER ${PROJECT_NAME} PROJECT_NAME_UPPER)
+list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
+include_directories(${PROJECT_BINARY_DIR};${PROJECT_SOURCE_DIR}/include)
+add_definitions(-DHAVE_CONFIG_H)
+add_definitions(-D_GNU_SOURCE)
+#On windows to supress some very verbose compiler warnings
+if (MSVC)
+    add_definitions(-D_CRT_SECURE_NO_WARNINGS)
+endif (MSVC)
+
+# ============================
+# Version & Subversion | Git
+# ============================
+include(GitVersion)
+git_version(TEST_FEMBEM 0.1)
+message(STATUS "Current revision is ${TEST_FEMBEM_VERSION}")
+
+# ============================
+# Installation paths
+# ============================
+# Offer the user the choice of overriding the installation directories
+set(INSTALL_BIN_DIR bin CACHE PATH "Installation directory for executables")
+
+# Make relative paths absolute (needed later on)
+if(NOT IS_ABSOLUTE "${INSTALL_BIN_DIR}")
+  set(INSTALL_BIN_DIR "${CMAKE_INSTALL_PREFIX}/${INSTALL_BIN_DIR}")
+endif()
+
+# ============================
+# MPI
+# ============================
+include(IntelMPI)
+find_package(MPI REQUIRED)
+include_directories(${MPI_INCLUDE_PATH})
+link_directories(${MPI_LIBRARY_DIRS})
+
+# ========================
+# C
+# ========================
+include(CheckIncludeFile)
+CHECK_INCLUDE_FILE("sys/time.h" HAVE_SYS_TIME_H)
+CHECK_INCLUDE_FILE("time.h" HAVE_TIME_H)
+CHECK_INCLUDE_FILE("stdint.h" HAVE_STDINT_H)
+CHECK_INCLUDE_FILE("sys/types.h" HAVE_SYS_TYPES_H)
+CHECK_INCLUDE_FILE("sys/resource.h" HAVE_SYS_RESOURCE_H)
+CHECK_INCLUDE_FILE("mach/mach_time.h" HAVE_MACH_MACH_TIME_H)
+
+# ========================
+# SYSTEM & EXTERNAL LIBS
+# ========================
+include(CheckLibraryExists)
+CHECK_LIBRARY_EXISTS("m" sqrt "" HAVE_LIBM)
+if(HAVE_LIBM)
+    set(EXTRA_LIBS m ${EXTRA_LIBS})
+    set(CMAKE_REQUIRED_LIBRARIES m;${CMAKE_REQUIRED_LIBRARIES})
+endif()
+CHECK_LIBRARY_EXISTS("rt" clock_gettime "" HAVE_LIBRT)
+if(HAVE_LIBRT)
+    set(CMAKE_REQUIRED_LIBRARIES rt;${CMAKE_REQUIRED_LIBRARIES})
+    set(RT_LIBRARY rt)
+endif()
+
+
+# ========================
+# OpenMP
+# ========================
+find_package(OpenMP)
+if(OPENMP_FOUND)
+    set(CMAKE_C_FLAGS "${OpenMP_C_FLAGS} ${CMAKE_C_FLAGS}")
+endif()
+
+# ========================
+# HMAT-OSS
+# ========================
+find_package(HMAT)
+if(HMAT_FOUND)
+  include_directories(${HMAT_INCLUDE_DIRS})
+  set(HAVE_HMAT TRUE)
+endif(HMAT_FOUND)
+
+# ========================
+# Warning flags
+# ========================
+include(CheckCCompilerFlag)
+check_c_compiler_flag("-Werror -Wall -Wno-unused-result -Wno-sign-compare" HAVE_GCC_WARNING_FLAGS)
+if(HAVE_GCC_WARNING_FLAGS)
+  SET(CMAKE_C_FLAGS "-Werror -Wall -Wno-unused-result -Wno-sign-compare  ${CMAKE_C_FLAGS}")
+endif()
+
+# ========================
+# Configuration file
+# ========================
+configure_file("${PROJECT_SOURCE_DIR}/CMake/config.h.in" "${CMAKE_CURRENT_BINARY_DIR}/config.h" )
+
+# ============================
+# Generation of executables
+# ============================
+file(GLOB_RECURSE TEST_SOURCES RELATIVE ${PROJECT_SOURCE_DIR} src/*.c include/*.h)
+add_executable(test_fembem ${TEST_SOURCES})
+target_link_libraries(test_fembem ${M_LIBRARY};${HMAT_LIBRARIES};${MPI_C_LIBRARIES})
+
+# ========================
+# INSTALL
+# ========================
+install(TARGETS test_fembem RUNTIME DESTINATION "${INSTALL_BIN_DIR}" COMPONENT Runtime)
+
+# To install, for example, MSVC runtime libraries:
+include (InstallRequiredSystemLibraries)
+
+# ========================
+# CTEST
+# ========================
+enable_testing()
+if(HMAT_FOUND)
+  add_test(NAME BEMsolveZ COMMAND test_fembem -nbpts 800 -z --hmat -solvehmat )
+  add_test(NAME BEMgemvD COMMAND test_fembem -nbpts 1000 -d --hmat -gemvhmat )
+  add_test(NAME BEMinverseS COMMAND test_fembem -nbpts 600 -s --hmat -inversehmat --nosym)
+  add_test(NAME FEMsolveC COMMAND test_fembem --fem -nbpts 2500 -c --hmat -solvehmat )
+  add_test(NAME FEMgemvS COMMAND test_fembem --fem -nbpts 4000 -s --hmat -gemvhmat )
+  add_test(NAME FEMinverseZ COMMAND test_fembem --fem -nbpts 1000 -z --hmat -inversehmat --nosym)
+endif(HMAT_FOUND)
+
+# ========================
+# FINAL LOG
+# ========================
+include(FeatureSummary)
+feature_summary(WHAT ALL)

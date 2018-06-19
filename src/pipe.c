@@ -1,0 +1,371 @@
+#if defined(HAVE_CONFIG_H)
+#include <config.h>
+#endif
+
+#include "main.h"
+
+/* ============================================================================================================ */
+
+extern double radius, height, meshStep;
+
+/*! \brief Number of point on one loop around the pipe */
+static int n_l=0;
+/*! \brief Number of point on one radius of the pipe */
+static int n_r=0;
+/*! \brief Number of point on one height the pipe */
+static int n_z=0;
+
+/* routines de tri dans MAT/IMPLS/SPARSE/matutils_sparse.c */
+extern int compare_ZnonZero_Line(const void *pt1, const void *pt2) ;
+
+/* ============================================================================================================ */
+/*! \brief Reads command line arguments defining the shape of the cylinder
+
+  \return 0 for success
+*/
+int initPipe(int *argc, char ***argv) {
+  int ierr;
+  double coord[3];
+
+  if (MpfArgGetDouble(argc, *argv, 1, "-radius", &radius)) {
+    Mpf_printf(MPI_COMM_WORLD, "Reading radius = %f\n", radius);
+  }
+  if (MpfArgGetDouble(argc, *argv, 1, "-height", &height)) {
+    Mpf_printf(MPI_COMM_WORLD, "Reading height = %f\n", height);
+  }
+
+  /* Calcule les coordonnees d'un point, afin de fixer meshStep (qui peut servir a fixer lambda) */
+  ierr=computeCoordPipe(0, &(coord[0])); CHKERRQ(ierr);
+
+  ierr=createFemMatrix();CHKERRQ(ierr);
+  return 0;
+}
+
+/* ============================================================================================================ */
+/*! \brief Computes coordinates of point number 'i'
+
+  The points are computed on a pipe defined by 'radius' and 'height'. The number of points is given by nbPts.
+  Points are located on several helices, equally spaced in direction z, radial and orthoradial.
+  \a i should be in [0, nbPts[.
+  \param i the number of the point (input)
+  \param coord the coordinates x y z of this point (output)
+  \return 0 for success
+*/
+int computeCoordPipe(int i, double *coord) {
+  static double angleStep=0.;
+  static double zStep=0.;
+  double theta;
+
+  if (i<0 || i>=nbPts) {
+    SETERRQ(1, "Incorrect unknown number %d, should be in [0, %d[\n", i, nbPts);
+  }
+
+  if (angleStep==0.) {
+    /* The pipe is defined as follows: its height is 'height', the points are located between 'radius'
+       and 'radius/2'. We have n_r, n_z, n_l points in the direction z, radial and orthoradial.
+       total number of points nbPts=n_r.n_z.n_l
+       2.pi*radius/n_l = heigth/n_z = (radius/2)/n_r = meshStep
+       We compute the number of points as double and round them up to integers.
+       angleStep*n_l = 2.pi
+       zStep=heigth/(n_z.n_l)
+    */
+    double dn_z=pow(height*height*nbPts/M_PI/radius/radius, 1./3.);
+    double dn_r=radius*dn_z/2./height;
+    double dn_l=4.*M_PI*dn_r;
+    n_l=(int)ceil(dn_l);
+    n_r=(int)ceil(dn_r);
+    n_z=(int)ceil(dn_z);
+    meshStep=height/(double)n_z;
+    zStep=meshStep/(double)n_l;
+    angleStep=2.*M_PI/(double)n_l;
+
+    // In FEM-BEM, only the outer helix uses BEM. In pure FEM, no BEM at all.
+    nbPtsBEM = testedModel==_fembem ? n_z*n_l : 0;
+    nbPtsMain = nbPtsBEM;
+
+    Mpf_printf(MPI_COMM_WORLD, "Pipe dimensions: dn_r=%g n_r=%d dn_l=%g n_l=%d dn_z=%g n_z=%d meshStep=%g zStep=%g angleStep=%g\n", dn_r, n_r, dn_l, n_l, dn_z, n_z, meshStep, zStep, angleStep);
+
+  }
+
+  /* The number of point per helix is n_z.n_l
+     The remainder of the division gives the index local to the helix (between 0 and n_z.n_l-1),
+     the quotient gives the number of the helix (between 0 and n_r-1).
+     To have exactly nbPts points, the last helix might be incomplete.
+     */
+  div_t res;
+  res=div(i, n_z*n_l);
+
+  theta = (double)res.rem * angleStep;
+  double rad = radius - (double)res.quot * meshStep;
+  coord[0] = rad * sin(theta);
+  coord[1] = rad * cos(theta);
+  coord[2] = (double)res.rem * zStep;
+
+  return 0;
+}
+/* ============================================================================================================ */
+double* createPipe(void) {
+  double* result = (double*) MpfCalloc(3 * nbPts, sizeof(double));
+  int i, ierr;
+  for (i = 0; i < nbPts; i++) {
+    ierr=computeCoordPipe(i, &(result[3*i]) ) ; CHKERRA(ierr) ;
+  }
+  return result;
+}
+/* ============================================================================================================ */
+static int addValue(int lig, int col, double val) {
+  static int SPARSE_ASSEMBLY_CHUNK=100000;
+  if (nnz_FEM == nbEl_FEM){
+    nbEl_FEM=nnz_FEM+SPARSE_ASSEMBLY_CHUNK; /* nbEl contient la taille allouee pour d_matComp */
+    z_matComp_FEM=(ZnonZero*)MpfRealloc(z_matComp_FEM,nbEl_FEM*sizeof(ZnonZero)); CHKPTRQ(z_matComp_FEM) ;
+  }
+  /* ajoute le nouvel element */
+  z_matComp_FEM[nnz_FEM].i = lig;
+  z_matComp_FEM[nnz_FEM].j = col;
+  z_matComp_FEM[nnz_FEM].v.r = val;
+  z_matComp_FEM[nnz_FEM].v.i = -val/3.;
+  nnz_FEM++;
+  return 0;
+}
+/* ============================================================================================================ */
+int createFemMatrix() {
+  int nbHexa=0;
+  int defTetra[5][4]= { {0,1,2,4}, {1,4,5,7}, {1,2,3,7}, {2,4,6,7}, {1,2,4,7}};
+
+  /* Loop on the hexaedre: We loop on the bottom-left-exterior corner of the hexaedre and check
+     that the 7 other vertices are valid.
+     */
+  int i_hexa;
+  for (i_hexa=0 ; i_hexa<nbPts ; i_hexa++) {
+    div_t res=div(i_hexa, n_z*n_l);
+
+    int i_helix = res.quot;
+    // the hexaedre is based on helices 'i_helix' and 'i_helix+1', so both must be in [0, n_r-1]
+    if (i_helix+1 > n_r-1) continue;
+
+    int i_face = res.rem;
+    // the outer face is based on points i_face, i_face+1, i_face+n_l, i_face+n_l+1, they must be in [0, n_z.n_l-1]
+    if (i_face+n_l+1 > n_z*n_l-1) continue;
+
+    nbHexa++;
+
+    /* Vertices of the current hexaedre, in [0..nbPts[
+       Some of these value might exceed nbPts, they correspond to points that wont carry any unknown
+       and will be skipped during the loop on the unknowns below.
+    */
+    int i_vert[8];
+    i_vert[0] = i_helix * n_z*n_l + i_face; // actually it is i_hexa
+    i_vert[1] = i_helix * n_z*n_l + i_face+1;
+    i_vert[2] = i_helix * n_z*n_l + i_face+n_l;
+    i_vert[3] = i_helix * n_z*n_l + i_face+n_l+1;
+    i_vert[4] = (i_helix+1) * n_z*n_l + i_face;
+    i_vert[5] = (i_helix+1) * n_z*n_l + i_face+1;
+    i_vert[6] = (i_helix+1) * n_z*n_l + i_face+n_l;
+    i_vert[7] = (i_helix+1) * n_z*n_l + i_face+n_l+1;
+
+    /* Loop on the tetraedron inside this hexaedra (5 tetra per hexa, defTetra[i] gives the vertices
+       composing each of them) */
+    int i_tetra;
+    for (i_tetra=0 ; i_tetra<5 ; i_tetra++) {
+      int i_vert_t[4]; // vertices of the current tetraedron, in [0..nbPts[
+      int i, j;
+      for (i=0 ; i<4 ; i++)
+        i_vert_t[i] = i_vert[defTetra[i_tetra][i]];
+
+      // Loop on the unkowns (=vertices) in this tetrahedron
+      // Each unknown interacts with the other unknown in the same tetrahedron
+      // Value of the interaction is 1 for self, 0.5 otherwise
+      for (i=0 ; i<4 ; i++)
+        if (i_vert_t[i] >= 0 && i_vert_t[i] < nbPts)
+          for (j=0 ; j<4 ; j++)
+            if (i_vert_t[j] >= 0 && i_vert_t[j] < nbPts)
+              addValue(i_vert_t[i], i_vert_t[j], i==j ? 0.1 : 0.05);
+    }
+  }
+  Mpf_printf(MPI_COMM_WORLD, "Number of hexaedres = %d\n", nbHexa);
+  Mpf_printf(MPI_COMM_WORLD, "Number of NNZ before sort = %d\n", nnz_FEM);
+  int ierr=Z_sortAndCompact(z_matComp_FEM, &nnz_FEM) ; CHKERRQ(ierr) ;
+  Mpf_printf(MPI_COMM_WORLD, "Number of NNZ after sort = %d\n", nnz_FEM);
+
+  /* Store in ptr_ordered_FEM the beginning of each line in z_matComp */
+  ptr_ordered_FEM = (int*)MpfCalloc(nbPts+1,sizeof(int)); CHKPTRQ(ptr_ordered_FEM);
+
+  int i, k=0 ;
+  for (i=0;i<nnz_FEM;i++)
+    while  (k <= z_matComp_FEM[i].i ) {
+      ptr_ordered_FEM[k] = i ; /* La ligne 'k' commence a la position 'i' */
+      k++ ;
+    }
+  while (k <= nbPts ) {
+    ptr_ordered_FEM[k] = nnz_FEM ; /* Les lignes suivantes sont vides */
+    k++ ;
+  }
+
+  return 0;
+}
+
+/* ============================================================================================================ */
+int computeKernelFEM(int i, int j, Z_type *kernel) {
+  ZnonZero z_cle={i, j, {0.,0.}};
+
+  // Line 'i' begins at position ptr_ordered_FEM[i] and has size ptr_ordered_FEM[i+1]-ptr_ordered_FEM[i]
+  ZnonZero *z_res = (ZnonZero*)bsearch(&z_cle, z_matComp_FEM+ptr_ordered_FEM[i], ptr_ordered_FEM[i+1]-ptr_ordered_FEM[i], sizeof(ZnonZero), compare_ZnonZero_Line);
+
+  if (z_res)
+    *kernel=z_res->v;
+
+  return 0;
+}
+
+/* ============================================================================================================ */
+int produitClassiqueFEM(void *sol, MPI_Comm myComm) {
+  int ierr, l, jg, nbProcs, myProc;
+  Z_type *z_sol=sol, *z_rhs=rhs ;
+  D_type *d_sol=sol, *d_rhs=rhs ;
+
+  if (testedModel == _bem) return 0;
+
+  enter_context("produitClassiqueFEM");
+
+  Mpf_printf(myComm, "FEM: ");
+
+  ierr = MPI_Comm_rank(myComm, &myProc) ; CHKERRQ(ierr) ;
+  ierr = MPI_Comm_size(myComm, &nbProcs) ; CHKERRQ(ierr) ;
+
+  /* Global counter jg = only for progress bar */
+  jg=0;
+  ierr=Mpf_progressBar(myComm, 0, nnz_FEM+1) ;
+  /* Boucle sur les elements non nuls de la matrice */
+#pragma omp parallel for private(ierr) schedule(dynamic,10000)
+  for (l=0 ; l<nnz_FEM ; l++) {
+    int i, j, k;
+    Z_type Aij;
+
+#ifdef _OPENMP
+    if (omp_get_thread_num()==0)
+#endif
+    {
+      ierr=Mpf_progressBar(myComm, jg+1, nnz_FEM+1) ;
+    }
+
+    if (z_matComp_FEM[l].j % sparseRHS == 0) {
+      Aij=z_matComp_FEM[l].v;
+      i=z_matComp_FEM[l].i;
+      j=z_matComp_FEM[l].j;
+      for (k=0 ; k<nbRHS ; k++) {
+        if (complexALGO) {
+#pragma omp atomic
+          z_sol[i+k*nbPts].r += Aij.r * z_rhs[j+k*nbPts].r - Aij.i * z_rhs[j+k*nbPts].i ;
+#pragma omp atomic
+          z_sol[i+k*nbPts].i += Aij.r * z_rhs[j+k*nbPts].i + Aij.i * z_rhs[j+k*nbPts].r ;
+        } else {
+#pragma omp atomic
+          d_sol[i+k*nbPts] += Aij.r * d_rhs[j+k*nbPts] ;
+        }
+      } /* for (k=0 ... */
+    } /* if (z_matComp[l].j ... */
+
+#pragma omp atomic
+    jg++ ;
+  }
+
+  ierr=Mpf_progressBar(myComm, nbPtsBEM+1, nbPtsBEM+1) ;
+
+  leave_context();
+
+  return 0;
+}
+/* ============================================================================================================ */
+/*! \brief Computes a block for the matrix of FEM interactions.
+
+  Row and column indices are 1-based and included.
+*/
+void computeSparseBlockFEM ( int *LigInf, int *LigSup, int *ColInf, int *ColSup,
+                             int *___Inf, int *___Sup, int *iloc, int *jloc,
+                             int *nnz, void **matComp, void *context) {
+
+  /* Extract in the FEM matrix the elements located in these intervals of rows and columns */
+  int nnzTemp=0 ;
+  int row, col, pos;
+
+  ASSERTA(*___Inf == 0);
+  ASSERTA(*___Sup == 1);
+
+  /* Count the number of non zero values to copy and reallocate the target sparse matrix */
+  for (row=*LigInf-1 ; row<=*LigSup-1 ; row++)
+    // Line 'row' begins at position ptr_ordered_FEM[row] and ends before ptr_ordered_FEM[row+1]
+    for (pos = ptr_ordered_FEM[row]; pos < ptr_ordered_FEM[row+1]; ++pos)
+      if (z_matComp_FEM[pos].j >= *ColInf-1 && z_matComp_FEM[pos].j <= *ColSup-1)
+        nnzTemp++;
+  nnz[0] += nnzTemp;
+  matComp[0]=MpfRealloc(matComp[0], Mpf_nonzerostype_size[stype]*nnz[0]); CHKPTRA(matComp[0]);
+
+  SnonZero* s_matComp=(SnonZero*)(matComp[0]);
+  DnonZero* d_matComp=(DnonZero*)(matComp[0]);
+  CnonZero* c_matComp=(CnonZero*)(matComp[0]);
+  ZnonZero* z_matComp=(ZnonZero*)(matComp[0]);
+
+  /* Copy the new values and convert the coordinates to local indices */
+  for (row=*LigInf-1 ; row<=*LigSup-1 ; row++)
+    // Line 'row' begins at position ptr_ordered_FEM[row] and ends before ptr_ordered_FEM[row+1]
+    for (pos = ptr_ordered_FEM[row]; pos < ptr_ordered_FEM[row+1]; ++pos) {
+      ASSERTA(z_matComp_FEM[pos].i == row);
+      // column index
+      col = z_matComp_FEM[pos].j ;
+      if (col >= *ColInf-1 && col <= *ColSup-1) {
+        // we have a non zero element in this block at position i,j
+        int i = row - (*LigInf-1) + (*iloc - 1);
+        int j = col - (*ColInf-1) + (*jloc - 1);
+        switch (stype) {
+          case SIMPLE_PRECISION:
+            s_matComp->i=i;
+            s_matComp->j=j;
+            s_matComp->v=(S_type)(z_matComp_FEM[pos].v.r);
+            s_matComp++;
+            break;
+          case DOUBLE_PRECISION:
+            d_matComp->i=i;
+            d_matComp->j=j;
+            d_matComp->v=(D_type)(z_matComp_FEM[pos].v.r);
+            d_matComp++;
+            break;
+          case SIMPLE_COMPLEX:
+            c_matComp->i=i;
+            c_matComp->j=j;
+            c_matComp->v.r=(S_type)(z_matComp_FEM[pos].v.r);
+            c_matComp->v.i=(S_type)(z_matComp_FEM[pos].v.i);
+            c_matComp++;
+            break;
+          case DOUBLE_COMPLEX:
+            z_matComp->i=i;
+            z_matComp->j=j;
+            z_matComp->v=z_matComp_FEM[pos].v;
+            z_matComp++;
+            break;
+          default:
+            break;
+        } /* switch (stype) ... */
+      } /* if (col >= *ColInf-1 ... */
+    } /* for (pos = ptr_ordered_FEM[row]; ... */
+
+  /* Sort the sparse matrix and sums the values at the same position */
+  int ierr;
+  switch (stype) {
+    case SIMPLE_PRECISION:
+      ierr=S_sortAndCompact((SnonZero*)(matComp[0]), nnz) ; CHKERRA(ierr) ;
+      break;
+    case DOUBLE_PRECISION:
+      ierr=sortAndCompact((DnonZero*)(matComp[0]), nnz) ; CHKERRA(ierr) ;
+      break;
+    case SIMPLE_COMPLEX:
+      ierr=C_sortAndCompact((CnonZero*)(matComp[0]), nnz) ; CHKERRA(ierr) ;
+      break;
+    case DOUBLE_COMPLEX:
+      ierr=Z_sortAndCompact((ZnonZero*)(matComp[0]), nnz) ; CHKERRA(ierr) ;
+      break;
+    default:
+      break;
+  } /* switch (stype) ... */
+
+  return;
+}

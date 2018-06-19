@@ -1,0 +1,70 @@
+/** MPF Configuration header file prototype for CMake
+*   M. Pallud
+*   02/05/2011
+*
+*   Mimic autotools configure header file	
+*/
+
+/* ======================================
+*  VERSION & PACKAGE NAMES
+*  ====================================== */
+
+/* Name of package */
+#define PACKAGE "@PROJECT_NAME@"
+
+/* Define to the address where bug reports for this package should be sent. */
+#define PACKAGE_BUGREPORT "https://imacs.polytechnique.fr/bugzilla/enter_bug.cgi"
+
+/* Define to the full name of this package. */
+#define PACKAGE_NAME "@PROJECT_NAME@"
+
+/* Define to the full name and version of this package. */
+#define PACKAGE_STRING "@PROJECT_NAME@ ${@PROJECT_NAME_UPPER@_VERSION}"
+
+/* Define to the one symbol short name of this package. */
+#define PACKAGE_TARNAME "@PROJECT_NAME@"
+
+/* Define to the home page for this package. */
+#define PACKAGE_URL ""
+
+/* Define to the version of this package. */
+#define PACKAGE_VERSION "${@PROJECT_NAME_UPPER@_VERSION}"
+
+/* Version number of package */
+#define VERSION "${@PROJECT_NAME_UPPER@_VERSION}"
+
+#define __COMMITID__ "${@PROJECT_NAME_UPPER@_COMMITID_VERSION}"
+
+/* ======================================
+*  SYSTEM LIBRARIES
+*  ====================================== */
+
+/* Define to 1 if you have the `m' library (-lm). */
+#cmakedefine HAVE_LIBM
+
+/* Define to 1 if you have the `rt' library (-lrt). */
+#cmakedefine HAVE_LIBRT
+
+/* Define to 1 if you have the <mach/mach_time.h> header file. */
+#cmakedefine HAVE_MACH_MACH_TIME_H
+
+/* Define to 1 if you have the <sys/time.h> header file. */
+#cmakedefine HAVE_SYS_TIME_H
+
+/* Define to 1 if you have the <time.h> header file. */
+#cmakedefine HAVE_TIME_H
+
+/* Define to 1 if you have the <stdint.h> header file. */
+#cmakedefine HAVE_STDINT_H
+
+/* Define to 1 if you have the <sys/types.h> header file. */
+#cmakedefine HAVE_SYS_TYPES_H
+
+/* Define to 1 if you have the <sys/resource.h> header file. */
+#cmakedefine HAVE_SYS_RESOURCE_H
+
+/* ======================================
+*  OTHER LIBRARIES
+*  ====================================== */
+
+#cmakedefine HAVE_HMAT
