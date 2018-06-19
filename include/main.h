@@ -68,7 +68,7 @@ _EXTERN_TEST_FEMBEM_ int nbPtsMain ;
 /*! \brief Number of points in the points cloud (BEM part only) */
 _EXTERN_TEST_FEMBEM_ int nbPtsBEM ;
 
-/*! \brief RHS for my FMM test */
+/*! \brief RHS for my tests */
 _EXTERN_TEST_FEMBEM_ void *rhs
 #ifdef ___TEST_FEMBEM___
 = NULL
@@ -117,7 +117,7 @@ _EXTERN_TEST_FEMBEM_ int simplePrec
 #endif
   ;
 
-/*! \brief Complex FMM flag */
+/*! \brief Complex scalar type flag */
 _EXTERN_TEST_FEMBEM_ int complexALGO
 #ifdef ___TEST_FEMBEM___
 = 1
@@ -160,16 +160,17 @@ _EXTERN_TEST_FEMBEM_ double radiusLeaf
   ;
 
 /*! \brief  List of  algorithms that we can test. */
-enum fmmAlgo {
+enum algo {
+  _undefined,
   _gemvHMAT,
   _solveHMAT,
   _inverseHMAT
 } ;
 
-/*! \brief  FMM or HMAT algorithm that we want to test. */
-_EXTERN_TEST_FEMBEM_ enum fmmAlgo testedAlgo
+/*! \brief  Algorithms that we want to test. */
+_EXTERN_TEST_FEMBEM_ enum algo testedAlgo
 #ifdef ___TEST_FEMBEM___
-=_solveHMAT
+=_undefined
 #endif
   ;
 
@@ -291,6 +292,7 @@ int testHMAT(void) ;
 int prepareTEST(void);
 double* createCylinder(void) ;
 void interactionKernel(void* data, int i, int j, void* result) ;
+int printHelp() ;
 
 #ifdef HAVE_HMAT
 void prepare_hmat(int, int, int, int, int*, int*, int*, int*, void*, hmat_block_info_t *);

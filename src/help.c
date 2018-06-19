@@ -1,0 +1,76 @@
+#if defined(HAVE_CONFIG_H)
+#include <config.h>
+#endif
+
+#include "main.h"
+
+/*! \brief Print help
+  \return 0 for success
+*/
+int printHelp() {
+
+  printf("\ntest_FEMBEM usage:\n-----------------\n\n"
+         "     --bem/--fem/--fembem: Numerical model (bem is dense, fem is sparse). Default: bem.\n"
+         "     -nbpts: Number of unknowns of the global linear system. Default: 16000.\n"
+         "     -nbrhs: Number of right-hand sides of the global linear system. Default: 1.\n"
+         "     -s/-d/-c/-z: Scalar type of the computation (real computation uses 1/R kernel in BEM, complex computation uses oscillatory exp(ikr)/r kernel). Default: z.\n"
+         "     -v: Verbose mode, to display values of data (extremely verbose). Default is OFF.\n"
+         "     -sparserhs: Sparsity of the right hand sides (1 non-zero value every 'n' values). Default is nbpts/20.log10(nbpts).\n"
+         "     -lambda: Wavelength (for oscillatory kernels). Mutually exclusive with -ptsperlambda. No default.\n"
+         "     -ptsperlambda: Points per wavelength on the main cylinder (for oscillatory kernels). No default.\n"
+         "\n"
+         "     BEM tests use a surfacic cylinder with an optionnal cylinder detail, defined with:\n"
+         "     -radius: Radius of the cylinder. Default is 2.\n"
+         "     -height: Height of the cylinder. Default is 4.\n"
+         "     -with_detail: add a finely meshed cylionder detail. Default is NO.\n"
+         "     -radius_detail: Radius of the cylinder detail. Default is 0.02.\n"
+         "     -height: Height of the cylinder detail. Default is 0.5.\n"
+         "     -ptsperlambda_detail: Points per wavelength on the detail. Default is '10 times finer than on the main cylinder'.\n"
+         "\n"
+         "     FEM and FEM/BEM tests use a volumic cylinder, defined with:\n"
+         "     -radius: Radius of the cylinder. Default is 2.\n"
+         "     -height: Height of the cylinder. Default is 4.\n"
+         "     For FEM/BEM, the BEM is done on the outer surface of the cylinder (without the upper and lower disks).\n"
+         "\n"
+         "     Choice of the matrix symmetry (default is --sym):\n"
+         "     --sym: Symmetric matrices and solvers.\n"
+         "     --nosym: Non-Symmetric matrices and solvers (HMAT only).\n"
+         "     --symcont: Symmetric content in a non symmetric matrix and non symmetric solvers.\n"
+         "     --posdef: Symmetric positive definite matrices (requires --sym or --symcont).\n"
+         "\n"
+         "     Choice of the tested algorithm (no default):\n"
+         "     -gemvhmat: gemv HMAT.\n"
+         "     -solvehmat: solve HMAT.\n"
+         "     -inversehmat: inverse HMAT.\n"
+         "\n"
+         "     Options for HMAT tests\n"
+         "     --use_simple_assembly: Using simple assembly routine for HMAT. Default: NO.\n"
+         "     --hmat_divider: Value of the Hmat clustering divider (number of children per box). Default: 2.\n"
+         "     --use_hmat_shuffle: Using Hmat shuffle clustering. Default: NO.\n"
+         "     --hmat_divider_min: Value of the Hmat shuffle clustering minimum divider (minimum number of children per box). Default: 2.\n"
+         "     --hmat_divider_max: Value of the Hmat shuffle clustering maximum divider (maximum number of children per box). Default: 4.\n"
+         "     --compute_norm: Compute and display matrix norms during Hmat tests. Default: OFF.\n"
+         "     --hmat-eps-assemb: Compression epsilon. Default: 1e-4.\n"
+         "     --hmat-eps-recompr: Recompression epsilon. Default: 1e-4.\n"
+         "     Compression algorithm: default is ACA+, it can be changed with:\n"
+         "     --hmat-svd: Using SVD compression.\n"
+         "     --hmat-aca-partial: Using ACA with partial pivoting.\n"
+         "     --hmat-aca-full: Using ACA with full pivoting.\n"
+         "     Solver: default is LDLt, it can be changed with:\n"
+         "     --hmat-lu: Force LU decomposition.\n"
+         "     --hmat-llt: Force LLt decomposition (for symmetric matrices).\n"
+         "     --hmat-ldlt: Force LDLt decomposition (for symmetric matrices).\n"
+         "     --hmat-coarsening: Coarsening of the HMatrix.\n"
+         "     --hmat-recompress: Recompress the HMatrix.\n"
+         "     --hmat-val-null: Validate the detection of null rows and columns.\n"
+         "     --hmat-val: Validate the rk-matrices after compression.\n"
+         "     --hmat-val-threshold: Error threshold for the compression validation.\n"
+         "     --hmat-dump-trace: Dump trace at the end of the algorithms (depends on the runtime).\n"
+         "     --hmat-val-rerun: For blocks above error threshold, re-run the compression algorithm.\n"
+         "     --hmat-val-dump: For blocks above error threshold, dump the faulty block to disk.\n"
+         "\n"
+         "     -h/--help: Display this help\n\n");
+
+  return 0;
+}
+

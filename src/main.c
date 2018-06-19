@@ -19,6 +19,39 @@ int main(int argc, char **argv) {
   int ierr ;
   double step ;
 
+  if (MpfArgHasName(&argc, argv, 1, "-h") || MpfArgHasName(&argc, argv, 1, "--help") ) {
+    ierr=printHelp() ;
+    return ierr;
+  }
+
+  /* --- Choix de l'algo a tester (_undefined par defaut) --- */
+  if (MpfArgHasName(&argc, argv, 1, "-gemvhmat") > 0) {
+    testedAlgo = _gemvHMAT ;
+    printf("Testing : gemv HMAT.\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "-solvehmat") > 0) {
+    testedAlgo = _solveHMAT ;
+    printf("Testing : solve HMAT.\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "-inversehmat") > 0) {
+    testedAlgo = _inverseHMAT ;
+    printf("Testing : inverse HMAT.\n") ;
+  }
+  /* Check the test */
+  switch(testedAlgo) {
+#ifdef HAVE_HMAT
+    case _gemvHMAT:
+    case _solveHMAT:
+    case _inverseHMAT: // Add "--hmat" in the command line if it is not yet there
+      if (!MpfArgHasName(&argc, argv, 0, "--hmat")) argv[argc++]="--hmat";
+      break;
+#endif
+    case _undefined:
+    default:
+      SETERRQ(1, "No algorithm selected. Please choose one (use -h/--help for usage).");
+      break;
+  }
+
   /* ------------------------------------------------------------------------- */
   /* ----------------------  INITIATION DE MPF (PARALLELE)  -------------------*/
   /* ------------------------------------------------------------------------- */
@@ -146,20 +179,6 @@ int main(int argc, char **argv) {
     stype=DOUBLE_COMPLEX ; /* For the fmm, it will be changed below depending on the FMM algo selected */
     complexALGO=1;
     Mpf_printf(MPI_COMM_WORLD, "Double Complex\n");
-  }
-
-  /* --- Choix de l'algo a tester (Solve HMAT par defaut) --- */
-  if (MpfArgHasName(&argc, argv, 1, "-gemvhmat") > 0) {
-    testedAlgo = _gemvHMAT ;
-    Mpf_printf(MPI_COMM_WORLD, "Testing : gemv HMAT.\n") ;
-  }
-  if (MpfArgHasName(&argc, argv, 1, "-solvehmat") > 0) {
-    testedAlgo = _solveHMAT ;
-    Mpf_printf(MPI_COMM_WORLD, "Testing : solve HMAT.\n") ;
-  }
-  if (MpfArgHasName(&argc, argv, 1, "-inversehmat") > 0) {
-    testedAlgo = _inverseHMAT ;
-    Mpf_printf(MPI_COMM_WORLD, "Testing : inverse HMAT.\n") ;
   }
 
   /* --- Compute and display matrix norms during Hmat tests --- */
