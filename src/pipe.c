@@ -280,39 +280,103 @@ int produitClassiqueFEM(void *sol, MPI_Comm myComm) {
 
   Row and column indices are 1-based and included.
 */
-void computeSparseBlockFEM ( int *LigInf, int *LigSup, int *ColInf, int *ColSup,
-                             int *___Inf, int *___Sup, int *iloc, int *jloc,
-                             int *nnz, void **matComp, void *context) {
+void computeSparseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColSup,
+                                int *___Inf, int *___Sup, int *iloc, int *jloc,
+                                int *nnz, void **matComp, void *context) {
 
-  /* Extract in the FEM matrix the elements located in these intervals of rows and columns */
+  /* Extract in the FEM/BEM matrix the elements located in these intervals of rows and columns */
   int nnzTemp=0 ;
   int row, col, pos;
 
   ASSERTA(*___Inf == 0);
   ASSERTA(*___Sup == 1);
 
-  /* Count the number of non zero values to copy and reallocate the target sparse matrix */
-  for (row=*LigInf-1 ; row<=*LigSup-1 ; row++)
-    // Line 'row' begins at position ptr_ordered_FEM[row] and ends before ptr_ordered_FEM[row+1]
-    for (pos = ptr_ordered_FEM[row]; pos < ptr_ordered_FEM[row+1]; ++pos)
-      if (z_matComp_FEM[pos].j >= *ColInf-1 && z_matComp_FEM[pos].j <= *ColSup-1)
+  // FEM part
+  if (testedModel == _fembem || testedModel == _fem) {
+
+    /* Count the number of non zero values to copy and reallocate the target sparse matrix */
+    for (row=*LigInf-1 ; row<=*LigSup-1 ; row++)
+      // Line 'row' begins at position ptr_ordered_FEM[row] and ends before ptr_ordered_FEM[row+1]
+      for (pos = ptr_ordered_FEM[row]; pos < ptr_ordered_FEM[row+1]; ++pos)
+        if (z_matComp_FEM[pos].j >= *ColInf-1 && z_matComp_FEM[pos].j <= *ColSup-1)
+          nnzTemp++;
+    nnz[0] += nnzTemp;
+    matComp[0]=MpfRealloc(matComp[0], Mpf_nonzerostype_size[stype]*nnz[0]); CHKPTRA(matComp[0]);
+
+    SnonZero* s_matComp=(SnonZero*)(matComp[0]);
+    DnonZero* d_matComp=(DnonZero*)(matComp[0]);
+    CnonZero* c_matComp=(CnonZero*)(matComp[0]);
+    ZnonZero* z_matComp=(ZnonZero*)(matComp[0]);
+
+    /* Copy the new values and convert the coordinates to local indices */
+    for (row=*LigInf-1 ; row<=*LigSup-1 ; row++)
+      // Line 'row' begins at position ptr_ordered_FEM[row] and ends before ptr_ordered_FEM[row+1]
+      for (pos = ptr_ordered_FEM[row]; pos < ptr_ordered_FEM[row+1]; ++pos) {
+        ASSERTA(z_matComp_FEM[pos].i == row);
+        // column index
+        col = z_matComp_FEM[pos].j ;
+        if (col >= *ColInf-1 && col <= *ColSup-1) {
+          // we have a non zero element in this block at position i,j
+          int i = row - (*LigInf-1) + (*iloc - 1);
+          int j = col - (*ColInf-1) + (*jloc - 1);
+          switch (stype) {
+            case SIMPLE_PRECISION:
+              s_matComp->i=i;
+              s_matComp->j=j;
+              s_matComp->v=(S_type)(z_matComp_FEM[pos].v.r);
+              s_matComp++;
+              break;
+            case DOUBLE_PRECISION:
+              d_matComp->i=i;
+              d_matComp->j=j;
+              d_matComp->v=(D_type)(z_matComp_FEM[pos].v.r);
+              d_matComp++;
+              break;
+            case SIMPLE_COMPLEX:
+              c_matComp->i=i;
+              c_matComp->j=j;
+              c_matComp->v.r=(S_type)(z_matComp_FEM[pos].v.r);
+              c_matComp->v.i=(S_type)(z_matComp_FEM[pos].v.i);
+              c_matComp++;
+              break;
+            case DOUBLE_COMPLEX:
+              z_matComp->i=i;
+              z_matComp->j=j;
+              z_matComp->v=z_matComp_FEM[pos].v;
+              z_matComp++;
+              break;
+            default:
+              break;
+          } /* switch (stype) ... */
+        } /* if (col >= *ColInf-1 ... */
+      } /* for (pos = ptr_ordered_FEM[row]; ... */
+  }
+
+  // BEM part
+  if (*LigInf-1 < nbPtsBEM && *ColInf-1 < nbPtsBEM) {
+
+    /* Count the number of non zero values in the BEM part reallocate the target sparse matrix */
+    nnzTemp=0;
+    for (row=*LigInf-1 ; row<=*LigSup-1 && row<nbPtsBEM; row++)
+      for (col=*ColInf-1 ; col<=*ColSup-1 && col<nbPtsBEM; col++)
         nnzTemp++;
-  nnz[0] += nnzTemp;
-  matComp[0]=MpfRealloc(matComp[0], Mpf_nonzerostype_size[stype]*nnz[0]); CHKPTRA(matComp[0]);
+    nnz[0] += nnzTemp;
+    matComp[0]=MpfRealloc(matComp[0], Mpf_nonzerostype_size[stype]*nnz[0]); CHKPTRA(matComp[0]);
 
-  SnonZero* s_matComp=(SnonZero*)(matComp[0]);
-  DnonZero* d_matComp=(DnonZero*)(matComp[0]);
-  CnonZero* c_matComp=(CnonZero*)(matComp[0]);
-  ZnonZero* z_matComp=(ZnonZero*)(matComp[0]);
+    SnonZero* s_matComp=(SnonZero*)(matComp[0]);
+    DnonZero* d_matComp=(DnonZero*)(matComp[0]);
+    CnonZero* c_matComp=(CnonZero*)(matComp[0]);
+    ZnonZero* z_matComp=(ZnonZero*)(matComp[0]);
 
-  /* Copy the new values and convert the coordinates to local indices */
-  for (row=*LigInf-1 ; row<=*LigSup-1 ; row++)
-    // Line 'row' begins at position ptr_ordered_FEM[row] and ends before ptr_ordered_FEM[row+1]
-    for (pos = ptr_ordered_FEM[row]; pos < ptr_ordered_FEM[row+1]; ++pos) {
-      ASSERTA(z_matComp_FEM[pos].i == row);
-      // column index
-      col = z_matComp_FEM[pos].j ;
-      if (col >= *ColInf-1 && col <= *ColSup-1) {
+    double coord_i[3], coord_j[3];
+    int ierr;
+    for (row=*LigInf-1 ; row<=*LigSup-1 && row<nbPtsBEM; row++) {
+      ierr=computeCoordCylinder(row, &(coord_i[0])); CHKERRA(ierr);
+      for (col=*ColInf-1 ; col<=*ColSup-1 && col<nbPtsBEM; col++) {
+        Z_type Aij=Mpf_z_zero;
+        ierr=computeCoordCylinder(col, &(coord_j[0])); CHKERRA(ierr);
+        ierr=computeKernelBEM(&(coord_i[0]), &(coord_j[0]), row==col, &Aij); CHKERRA(ierr);
+
         // we have a non zero element in this block at position i,j
         int i = row - (*LigInf-1) + (*iloc - 1);
         int j = col - (*ColInf-1) + (*jloc - 1);
@@ -320,33 +384,34 @@ void computeSparseBlockFEM ( int *LigInf, int *LigSup, int *ColInf, int *ColSup,
           case SIMPLE_PRECISION:
             s_matComp->i=i;
             s_matComp->j=j;
-            s_matComp->v=(S_type)(z_matComp_FEM[pos].v.r);
+            s_matComp->v=(S_type)(Aij.r);
             s_matComp++;
             break;
           case DOUBLE_PRECISION:
             d_matComp->i=i;
             d_matComp->j=j;
-            d_matComp->v=(D_type)(z_matComp_FEM[pos].v.r);
+            d_matComp->v=(D_type)(Aij.r);
             d_matComp++;
             break;
           case SIMPLE_COMPLEX:
             c_matComp->i=i;
             c_matComp->j=j;
-            c_matComp->v.r=(S_type)(z_matComp_FEM[pos].v.r);
-            c_matComp->v.i=(S_type)(z_matComp_FEM[pos].v.i);
+            c_matComp->v.r=(S_type)(Aij.r);
+            c_matComp->v.i=(S_type)(Aij.i);
             c_matComp++;
             break;
           case DOUBLE_COMPLEX:
             z_matComp->i=i;
             z_matComp->j=j;
-            z_matComp->v=z_matComp_FEM[pos].v;
+            z_matComp->v=Aij;
             z_matComp++;
             break;
           default:
             break;
         } /* switch (stype) ... */
-      } /* if (col >= *ColInf-1 ... */
-    } /* for (pos = ptr_ordered_FEM[row]; ... */
+      }
+    }
+  }
 
   /* Sort the sparse matrix and sums the values at the same position */
   int ierr;

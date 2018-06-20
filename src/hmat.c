@@ -42,7 +42,7 @@ int readFlagsTestHMAT(int *argc, char ***argv) {
 /* Simple assembly function, as needed by hmat */
 void interactionKernel(void* data, int i, int j, void* result) {
   int ierr;
-  double coord_i[4], coord_j[3];
+  double coord_i[3], coord_j[3];
   Z_type Aij=Mpf_z_zero, Bij=Mpf_z_zero ;
 
   // BEM part
@@ -75,7 +75,6 @@ void interactionKernel(void* data, int i, int j, void* result) {
   return;
 }
 
-#ifdef HAVE_HMAT
 /**
   This structure is a glue between hmat library and application.
 */
@@ -84,6 +83,7 @@ typedef struct {
   int col_start;
   int row_count;
   int col_count;
+  int leadingDim;
   int* row_hmat2client;
   int* col_hmat2client;
   double (*row_points)[3];
@@ -141,7 +141,7 @@ prepare_hmat(int row_start,
              hmat_block_info_t * info)
 {
   // silent unused variables warning
-  (void)row_count, (void)col_count, (void)row_client2hmat, (void)col_client2hmat;
+  (void)row_client2hmat;
   info->user_data = MpfCalloc(1, sizeof(block_data_t));
   block_data_t* bdata = (block_data_t*) info->user_data;
 
@@ -149,6 +149,7 @@ prepare_hmat(int row_start,
   bdata->col_start       = col_start;
   bdata->row_count       = row_count;
   bdata->col_count       = col_count;
+  bdata->leadingDim      = row_count; // default value
   bdata->row_hmat2client = row_hmat2client;
   bdata->col_hmat2client = col_hmat2client;
   bdata->user_context    = (void*) user_context;
@@ -164,7 +165,7 @@ prepare_hmat(int row_start,
   int i, j, col, row, ierr, pos;
   bdata->row_points=(double(*)[3])MpfCalloc(row_count, 3*sizeof(double)); CHKPTRA(bdata->row_points);
   for (i = 0; i < row_count; ++i) {
-    row = bdata->row_hmat2client[i + bdata->row_start];
+    row = bdata->row_hmat2client ? bdata->row_hmat2client[i + bdata->row_start] : i + bdata->row_start;
     if (row < nbPtsBEM) {
       ierr=computeCoordCylinder(row, (double*)&(bdata->row_points[i])); CHKERRA(ierr);
       bdata->dof_row_used[i]=1; // tag this row as non-null
@@ -172,7 +173,7 @@ prepare_hmat(int row_start,
   }
   bdata->col_points=(double(*)[3])MpfCalloc(col_count, 3*sizeof(double)); CHKPTRA(bdata->col_points);
   for (j = 0; j < col_count; ++j) {
-    col = bdata->col_hmat2client[j + bdata->col_start];
+    col = bdata->col_hmat2client ? bdata->col_hmat2client[j + bdata->col_start] : j + bdata->col_start;
     if (col < nbPtsBEM) {
       ierr=computeCoordCylinder(col, (double*)&(bdata->col_points[j])); CHKERRA(ierr);
       bdata->dof_col_used[j]=1; // tag this column as non-null
@@ -183,13 +184,13 @@ prepare_hmat(int row_start,
   if (testedModel == _fembem || testedModel == _fem)
     for (i = 0; i < row_count; ++i) {
       // row index: 'i+row_start' in h-numbering, 'row' in client numbering
-      row = bdata->row_hmat2client[i + row_start];
+      row = bdata->row_hmat2client ? bdata->row_hmat2client[i + row_start] : i + row_start;
       // Line 'row' begins at position ptr_ordered_FEM[row] and ends before ptr_ordered_FEM[row+1]
       for (pos = ptr_ordered_FEM[row]; pos < ptr_ordered_FEM[row+1]; ++pos) {
         ASSERTA(z_matComp_FEM[pos].i == row);
         // column index: 'j+col_start' in h-numbering, 'col' in client numbering
         col = z_matComp_FEM[pos].j ;
-        j = col_client2hmat[col]-col_start;
+        j = (col_client2hmat ? col_client2hmat[col] : col) - col_start;
         if (j >= 0 && j < col_count) {
           // we have a non zero element in this block at position (i,j)
           bdata->dof_row_used[i]=1;
@@ -223,11 +224,11 @@ advanced_compute_hmat(struct hmat_block_compute_context_t *b) {
 
   col_point=&(bdata->col_points[b->col_start]);
   for (j = 0; j < b->col_count; ++j, col_point++) {
-    int col = bdata->col_hmat2client[j + b->col_start + bdata->col_start];
+    int col = bdata->col_hmat2client ? bdata->col_hmat2client[j + b->col_start + bdata->col_start] : j + b->col_start + bdata->col_start;
 
     row_point=&(bdata->row_points[b->row_start]);
     for (i = 0; i < b->row_count; ++i, dValues+=step, row_point++) {
-      int row = bdata->row_hmat2client[i + b->row_start + bdata->row_start];
+      int row = bdata->row_hmat2client ? bdata->row_hmat2client[i + b->row_start + bdata->row_start] : i + b->row_start + bdata->row_start;
       Z_type Aij=Mpf_z_zero, Bij=Mpf_z_zero ;
 
       // BEM part
@@ -256,6 +257,60 @@ advanced_compute_hmat(struct hmat_block_compute_context_t *b) {
       }
 
     } /* for (i = 0; ... */
+
+    // Advance to the start of the next column
+    dValues += step * (bdata->leadingDim-bdata->row_count);
+
   } /* for (j = 0; ... */
 }
-#endif
+
+/*! \brief Computes a block for the matrix of interactions.
+
+  This routines works for double complex and double precision matrices only. It is compliant with
+  the description given \ref pageCalculerBloc "here"
+
+  \param LigInf first row of the block
+  \param LigSup last row of the block
+  \param ColInf first column of the block
+  \param ColSup last column of the block
+  \param ___Inf first matrix to compute
+  \param ___Sup last matrix to compute
+  \param iloc initial row for writing in \a bloc
+  \param jloc initial column for writing in \a bloc
+  \param tailleS dimension of each page of  \a bloc
+  \param tailleL leading dimension of \a bloc
+  \param bloc   output buffer
+  \param context Pointer on the user's context, set with MpfSetUserContext()
+*/
+void computeDenseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColSup,
+                               int *___Inf, int *___Sup, int *iloc, int *jloc,
+                               int *tailleS, int *tailleL, void *bloc, void *context) {
+  ASSERTA(*iloc==1);
+  ASSERTA(*jloc==1);
+  ASSERTA(*___Inf==0);
+  ASSERTA(*___Sup==1);
+
+  // Call prepare_block() to initialize the data for computing this matrix block
+  hmat_block_info_t block_info;
+  memset(&block_info, 0, sizeof(hmat_block_info_t));
+  prepare_hmat(*LigInf-1, *LigSup-*LigInf+1, *ColInf-1, *ColSup-*ColInf+1,
+               NULL, NULL, NULL, NULL, // All the mappings are NULL
+               context, &block_info);
+  // Set the actual leading dimension of 'bloc'
+  ((block_data_t*)block_info.user_data)->leadingDim = *tailleL;
+
+  struct hmat_block_compute_context_t b;
+  b.user_data = block_info.user_data;
+  b.row_start = 0;
+  b.row_count = *LigSup-*LigInf+1;
+  b.col_start = 0;
+  b.col_count = *ColSup-*ColInf+1;
+  b.block = bloc;
+  b.stratum = -1;
+
+  advanced_compute_hmat(&b);
+
+  // We free the data allocated by prepare_block()
+  free_block_data(block_info.user_data);
+}
+

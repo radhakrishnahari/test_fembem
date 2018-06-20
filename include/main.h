@@ -258,6 +258,22 @@ typedef struct {
   void *dataVec;
 } contextTestMPF;
 /* ============================================================================================================ */
+#ifndef HAVE_HMAT
+// If we compile without hmat, we need these phony declarations to use prepare_block()/advanced_compute_hmat() in computeDenseBlockFEMBEM()
+typedef struct hmat_block_info_struct {
+  void * user_data;
+  void (*release_user_data)(void*);
+  char (*is_guaranteed_null_row)(const struct hmat_block_info_struct * block_info, int block_row_offset, int stratum);
+  char (*is_guaranteed_null_col)(const struct hmat_block_info_struct * block_info, int block_col_offset, int stratum);
+} hmat_block_info_t;
+struct hmat_block_compute_context_t {
+    void* user_data;
+    int row_start, row_count, col_start, col_count;
+    int stratum;
+    void* block;
+};
+#endif
+/* ============================================================================================================ */
 int computeKernelBEM(double *coord1, double *coord2, int self, Z_type *kernel) ;
 int produitClassiqueBEM(int ffar, void *sol, MPI_Comm myComm) ;
 int produitClassique(void **sol, MPI_Comm myComm) ;
@@ -277,7 +293,7 @@ int createFemMatrix() ;
 int produitClassiqueFEM(void *sol, MPI_Comm myComm) ;
 double* createPipe(void) ;
 int computeKernelFEM(int i, int j, Z_type *kernel) ;
-void computeSparseBlockFEM(int *LigInf, int *LigSup, int *ColInf, int *ColSup, int *___Inf, int *___Sup, int *iloc, int *jloc, int *nnz, void **matComp, void *context);
+void computeSparseBlockFEMBEM(int *LigInf, int *LigSup, int *ColInf, int *ColSup, int *___Inf, int *___Sup, int *iloc, int *jloc, int *nnz, void **matComp, void *context);
 int main(int argc, char **argv) ;
 int computeRhs(void) ;
 void computeDenseBlockData (int *LigInf, int *LigSup, int *ColInf, int *ColSup, int *___Inf, int *___Sup, int *iloc, int *jloc, int *tailleS, int *tailleL, void *bloc, void *context);
@@ -288,12 +304,9 @@ int prepareTEST(void);
 double* createCylinder(void) ;
 void interactionKernel(void* data, int i, int j, void* result) ;
 int printHelp() ;
-
-#ifdef HAVE_HMAT
+void computeDenseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColSup, int *___Inf, int *___Sup, int *iloc, int *jloc, int *tailleS, int *tailleL, void *bloc, void *context);
 void prepare_hmat(int, int, int, int, int*, int*, int*, int*, void*, hmat_block_info_t *);
 void advanced_compute_hmat(struct hmat_block_compute_context_t*);
-#endif
-
 int readFlagsTestHMAT(int *argc, char ***argv) ;
-
+/* ============================================================================================================ */
 #endif
