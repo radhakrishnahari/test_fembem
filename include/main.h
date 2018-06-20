@@ -1,12 +1,5 @@
 #ifndef __MAIN_H_INCLUDE
 #define __MAIN_H_INCLUDE 1
-
-#include <math.h>
-#include "mpi.h"
-#ifdef HAVE_HMAT
-#include "hmat/hmat.h"
-#endif
-
 /* ================================================================================= */
 /*! \brief  Flag allowing unique global data declaration
 
@@ -16,11 +9,14 @@
 #else
 #define _EXTERN_TEST_FEMBEM_ extern
 #endif
-
 /* ================================================================================= */
+#include <math.h>
+#include "mpi.h"
+#ifdef HAVE_HMAT
+#include "hmat/hmat.h"
+#endif
 #include "util.h"
 /* ================================================================================= */
-
 /*! \brief  List of numerical model (and matrix content) that we can test.
 
   _bem yields dense matrices, _fem sparse matrices, _fembem couples dense and sparse matrices.
@@ -282,7 +278,6 @@ int produitClassiqueFEM(void *sol, MPI_Comm myComm) ;
 double* createPipe(void) ;
 int computeKernelFEM(int i, int j, Z_type *kernel) ;
 void computeSparseBlockFEM(int *LigInf, int *LigSup, int *ColInf, int *ColSup, int *___Inf, int *___Sup, int *iloc, int *jloc, int *nnz, void **matComp, void *context);
-
 int main(int argc, char **argv) ;
 int computeRhs(void) ;
 void computeDenseBlockData (int *LigInf, int *LigSup, int *ColInf, int *ColSup, int *___Inf, int *___Sup, int *iloc, int *jloc, int *tailleS, int *tailleL, void *bloc, void *context);

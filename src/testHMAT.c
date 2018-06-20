@@ -2,12 +2,6 @@
 #include <config.h>
 #endif
 
-#ifdef HAVE_SYS_TIME_H
-#include <sys/time.h>
-#endif
-#include <errno.h>
-#include <complex.h>
-
 #include "main.h"
 
 /*! \brief Runs the test of H-matrices : gemv, solve

@@ -39,13 +39,11 @@ int main(int argc, char **argv) {
   }
   /* Check the test */
   switch(testedAlgo) {
-#ifdef HAVE_HMAT
     case _gemvHMAT:
     case _solveHMAT:
     case _inverseHMAT: // Add "--hmat" in the command line if it is not yet there
       if (!MpfArgHasName(&argc, argv, 0, "--hmat")) argv[argc++]="--hmat";
       break;
-#endif
     case _undefined:
     default:
       SETERRQ(1, "No algorithm selected. Please choose one (use -h/--help for usage).");
@@ -204,21 +202,19 @@ int main(int argc, char **argv) {
 
   /* Run the test */
   switch(testedAlgo) {
-#ifdef HAVE_HMAT
     case _gemvHMAT:
     case _solveHMAT:
     case _inverseHMAT:
       ierr = testHMAT() ; CHKERRQ(ierr) ;
       break;
-#endif
     default:
       SETERRQ(1, "Unknown algorithm=%d", testedAlgo);
       break;
   }
   
-  Mpf_printf(MPI_COMM_WORLD, "\nFEMBEM-test : end of computation\n");
+  Mpf_printf(MPI_COMM_WORLD, "\ntest_FEMBEM : end of computation\n");
   
   ierr=SCAB_Exit(&argc, argv) ;
-
+  
   return ierr ;
 }

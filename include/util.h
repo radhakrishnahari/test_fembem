@@ -228,7 +228,6 @@ _EXTERN_TEST_FEMBEM_ MpfConst Mpf_zero
 ={&Mpf_s_zero, &Mpf_d_zero, &Mpf_c_zero, &Mpf_z_zero}
  #endif
  ;
-/* ================================================================================== */
 
 /* ================================================================================== */
 /*! \brief Size (in bytes) of the different non-zero scalar types. */
@@ -282,7 +281,6 @@ inline static void debug_break() {
 inline static void debug_break() {};
 #endif
 
-
 #if !(defined (_WIN32)) /* It's a UNIX system, I know this ! */
 #include <execinfo.h>
 #include <unistd.h>
@@ -321,8 +319,6 @@ inline static void mpf_backtrace(){}
 #define enter_context(a)
 #define leave_context()
 
-
-
 #if defined(_WIN32) && \
   !(defined (__MINGW64__) || defined(__MINGW32__))
 typedef struct my_timespec {
@@ -332,8 +328,6 @@ typedef struct my_timespec {
 #else
 typedef struct timespec Time;
 #endif
-
-
 
 int MpfError(int line,char *package,char *file,const char *function, int number, ...) ;
 int MpfWarning(int line,char *package,char *file,const char *function,int number, ...) ;
@@ -350,7 +344,6 @@ int compare_SnonZero_Line(const void *pt1, const void *pt2);
 int compare_DnonZero_Line(const void *pt1, const void *pt2);
 int compare_CnonZero_Line(const void *pt1, const void *pt2);
 int compare_ZnonZero_Line(const void *pt1, const void *pt2);
-
 Time get_time(void);
 Time time_interval(Time t1, Time t2);
 Time add_times(Time t1, Time t2);
@@ -359,12 +352,5 @@ double time_interval_in_seconds(Time t1, Time t2);
 void simpleToDouble(void *data, int n) ;
 void doubleToSimple(void *data, int n) ;
 int hmat_get_sync_exec(void) ;
-
-
 int SCAB_Init(int* argc, char*** argv) ;
 int SCAB_Exit(int* argc, char** argv) ;
-
-
-
-
-

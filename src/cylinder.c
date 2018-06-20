@@ -162,7 +162,7 @@ int initCylinderDetail(int *argc, char ***argv) {
     Mpf_printf(MPI_COMM_WORLD, "Reading height of the detail = %f\n", heightDetail) ;
   }
   if (MpfArgGetDouble(argc, *argv, 1, "-ptsperlambda_detail", &ptsPerLambdaDetail)) {
-    Mpf_printf(MPI_COMM_WORLD, "Reading height of the detail = %f\n", ptsPerLambdaDetail) ;
+    Mpf_printf(MPI_COMM_WORLD, "Reading Points per wavelength of the detail = %f\n", ptsPerLambdaDetail) ;
   }
 
   if (ptsPerLambdaDetail == -1) {
