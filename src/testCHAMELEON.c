@@ -26,6 +26,7 @@ int testCHAMELEON(void) {
 #ifdef HAVE_CHAMELEON
   int ierr;
   double temps_initial, temps_final, temps_cpu ;
+  double eps;
 
   /* ===================================================================================== */
   /* Realise le produit matrice vecteur classique : A.rhs -> solCLA */
@@ -33,8 +34,6 @@ int testCHAMELEON(void) {
   Mpf_printf(MPI_COMM_WORLD, "\n**** Computing Classical product...\n") ;
   void *solCLA=NULL;
   ierr = produitClassique(&solCLA, MPI_COMM_WORLD) ; CHKERRQ(ierr) ;
-  if (simplePrec)
-    doubleToSimple(solCLA, nbPts*nbRHS*(complexALGO?2:1));
 
   /* Create a 2D grid of processes */
   int dims[2]={0,0}, np;
@@ -90,8 +89,8 @@ int testCHAMELEON(void) {
   }
 
   // Morse matrix descriptor for A
-  MORSE_desc_t    *chameleondata;
-  ierr = MORSE_Desc_Create( &chameleondata,
+  MORSE_desc_t    *descA;
+  ierr = MORSE_Desc_Create( &descA,
                             NULL, morseType,
                             NB, NB, NB*NB, // Tiles' dimensions
                             nbPts, nbPts,       // Matrix's dimension
@@ -103,59 +102,126 @@ int testCHAMELEON(void) {
   temps_initial = getTime ();
   MORSE_enum uplo = symMatSolver ? MorseLower : MorseUpperLower;
   ASSERTQ(MORSE_build_Tile);
-  ierr = MORSE_build_Tile(uplo, chameleondata, (void*)NULL, (void*)Morse_build_callback_FEMBEM); CHKERRQ(ierr);
+  ierr = MORSE_build_Tile(uplo, descA, (void*)NULL, (void*)Morse_build_callback_FEMBEM); CHKERRQ(ierr);
   temps_final = getTime ();
   temps_cpu = temps_final - temps_initial ;
   Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCHAMELEONCreation = %f \n", temps_cpu) ;
 
-  // Factorisation of A
-  temps_initial = getTime ();
-  if (symMatSolver) {
-    ASSERTQ(MORSE_sytrf_Tile);
-    ierr = MORSE_sytrf_Tile (MorseLower, chameleondata); CHKERRQ(ierr);
-  } else {
-    ASSERTQ(MORSE_getrf_nopiv_Tile);
-    ierr = MORSE_getrf_nopiv_Tile (chameleondata); CHKERRQ(ierr);
+  /* ===================================================================================== */
+  /* Switch on the various HMAT tests */
+  /* ===================================================================================== */
+  switch(testedAlgo) {
+    case _gemvCHAMELEON:
+
+      if (simplePrec)
+        doubleToSimple(rhs, nbPts*nbRHS*(complexALGO?2:1));
+
+      // Morse descriptor containing rhs
+      MORSE_desc_t *descX;
+      ierr = MORSE_Desc_Create( &descX, NULL, morseType,
+                                NB, NB, NB*NB,
+                                nbPts, nbRHS, 0, 0,
+                                nbPts, nbRHS, 1, np ); CHKERRQ(ierr);
+      ierr = MORSE_Lapack_to_Tile(rhs, nbPts, descX); CHKERRQ(ierr);
+
+      // Morse descriptor containing A.rhs
+      MORSE_desc_t *descY;
+      ierr = MORSE_Desc_Create( &descY, NULL, morseType,
+                                NB, NB, NB*NB,
+                                nbPts, nbRHS, 0, 0,
+                                nbPts, nbRHS, 1, np ); CHKERRQ(ierr);
+
+      /* Compute the mat.vec product A.rhs -> solCHAM */
+      temps_initial = getTime ();
+      switch(stype) {
+        case (SIMPLE_PRECISION) :
+          ierr = MORSE_sgemm_Tile(MorseNoTrans, MorseNoTrans, (float)1., descA, descX, (float)0., descY); CHKERRQ(ierr);
+          break ;
+        case (DOUBLE_PRECISION) :
+          ierr = MORSE_dgemm_Tile(MorseNoTrans, MorseNoTrans, (double)1., descA, descX, (double)0., descY); CHKERRQ(ierr);
+          break ;
+        case (SIMPLE_COMPLEX) :
+          ierr = MORSE_cgemm_Tile(MorseNoTrans, MorseNoTrans, (MORSE_Complex32_t)1., descA, descX, (MORSE_Complex32_t)0., descY); CHKERRQ(ierr);
+          break ;
+        case (DOUBLE_COMPLEX) :
+          ierr = MORSE_zgemm_Tile(MorseNoTrans, MorseNoTrans, (MORSE_Complex64_t)1., descA, descX, (MORSE_Complex64_t)0., descY); CHKERRQ(ierr);
+          break ;
+        default :
+          SETERRQ(1, "MatCreate_CHAMELEON : unknown scalar type\n") ;
+          break ;
+      }
+      temps_final = getTime ();
+      temps_cpu = temps_final - temps_initial ;
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuGEMVCHAMELEON = %f \n", temps_cpu) ;
+
+      ierr = MORSE_Desc_Destroy (&descX); CHKERRQ(ierr);
+      void* solCHAM=(void*)MpfCalloc(nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCHAM) ;
+      ierr = MORSE_Tile_to_Lapack(descY, solCHAM, nbPts); CHKERRQ(ierr);
+      ierr = MORSE_Desc_Destroy (&descY); CHKERRQ(ierr);
+      ierr = MPI_Bcast(solCHAM, nbRHS*nbPts, Mpf_mpitype[stype], 0, MPI_COMM_WORLD ); CHKERRQ(ierr);
+      if (simplePrec)
+        simpleToDouble(solCHAM, nbPts*nbRHS*(complexALGO?2:1));
+
+      /* Compare the two vectors solCLA and solCHAM */
+      Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
+      ierr=computeRelativeError(solCLA, solCHAM, &eps) ; CHKERRQ(ierr) ;
+      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
+
+      break;
+    case _solveCHAMELEON:
+      // Factorisation of A
+      temps_initial = getTime ();
+      if (symMatSolver) {
+        ASSERTQ(MORSE_sytrf_Tile);
+        ierr = MORSE_sytrf_Tile (MorseLower, descA); CHKERRQ(ierr);
+      } else {
+        ASSERTQ(MORSE_getrf_nopiv_Tile);
+        ierr = MORSE_getrf_nopiv_Tile (descA); CHKERRQ(ierr);
+      }
+      temps_final = getTime ();
+      temps_cpu = temps_final - temps_initial ;
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCHAMELEONFacto = %f \n", temps_cpu) ;
+
+      // Morse descriptor containing solCLA
+      MORSE_desc_t *descB;
+      ierr = MORSE_Desc_Create( &descB, NULL, morseType,
+                                NB, NB, NB*NB,
+                                nbPts, nbRHS, 0, 0,
+                                nbPts, nbRHS, 1, np ); CHKERRQ(ierr);
+      if (simplePrec)
+        doubleToSimple(solCLA, nbPts*nbRHS*(complexALGO?2:1));
+      ierr = MORSE_Lapack_to_Tile(solCLA, nbPts, descB); CHKERRQ(ierr);
+
+      /* Solve the system A-1.solCLA -> solCLA */
+      temps_initial = getTime ();
+      if (symMatSolver) {
+        ASSERTQ(MORSE_sytrs_Tile);
+        ierr = MORSE_sytrs_Tile (MorseLower, descA, descB); CHKERRQ(ierr);
+      } else {
+        ASSERTQ(MORSE_getrs_nopiv_Tile);
+        ierr = MORSE_getrs_nopiv_Tile (descA, descB); CHKERRQ(ierr);
+      }
+      temps_final = getTime ();
+      temps_cpu = temps_final - temps_initial ;
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolveCHAMELEON = %f \n", temps_cpu) ;
+
+      ierr = MORSE_Tile_to_Lapack(descB, solCLA, nbPts); CHKERRQ(ierr);
+      ierr = MPI_Bcast(solCLA, nbRHS*nbPts, Mpf_mpitype[stype], 0, MPI_COMM_WORLD ); CHKERRQ(ierr);
+      if (simplePrec)
+        simpleToDouble(solCLA, nbPts*nbRHS*(complexALGO?2:1));
+
+      ierr = MORSE_Desc_Destroy (&descB); CHKERRQ(ierr);
+
+      /* Compare the two vectors solCLA and rhs */
+      Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
+      ierr=computeRelativeError(solCLA, rhs, &eps) ; CHKERRQ(ierr) ;
+      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
+      break ;
+    default:
+      break;
   }
-  temps_final = getTime ();
-  temps_cpu = temps_final - temps_initial ;
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCHAMELEONFacto = %f \n", temps_cpu) ;
 
-  // Morse descriptor containing solCLA
-  MORSE_desc_t *descB;
-  ierr = MORSE_Desc_Create( &descB, NULL, morseType,
-                            NB, NB, NB*NB,
-                            nbPts, nbRHS, 0, 0,
-                            nbPts, nbRHS, 1, np ); CHKERRQ(ierr);
-  ierr = MORSE_Lapack_to_Tile(solCLA, nbPts, descB); CHKERRQ(ierr);
-
-  /* Solve the system A-1.solCLA -> solCLA */
-  temps_initial = getTime ();
-  if (symMatSolver) {
-    ASSERTQ(MORSE_sytrs_Tile);
-    ierr = MORSE_sytrs_Tile (MorseLower, chameleondata, descB); CHKERRQ(ierr);
-  } else {
-    ASSERTQ(MORSE_getrs_nopiv_Tile);
-    ierr = MORSE_getrs_nopiv_Tile (chameleondata, descB); CHKERRQ(ierr);
-  }
-  temps_final = getTime ();
-  temps_cpu = temps_final - temps_initial ;
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolveCHAMELEON = %f \n", temps_cpu) ;
-
-  ierr = MORSE_Tile_to_Lapack(descB, solCLA, nbPts); CHKERRQ(ierr);
-  ierr = MPI_Bcast(solCLA, nbRHS*nbPts, Mpf_mpitype[stype], 0, MPI_COMM_WORLD ); CHKERRQ(ierr);
-  if (simplePrec)
-    simpleToDouble(solCLA, nbPts*nbRHS*(complexALGO?2:1));
-
-  ierr = MORSE_Desc_Destroy (&descB); CHKERRQ(ierr);
-  ierr = MORSE_Desc_Destroy (&chameleondata); CHKERRQ(ierr);
-
-  /* Compare the two vectors solCLA and rhs */
-  Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-  double eps;
-  ierr=computeRelativeError(solCLA, rhs, &eps) ; CHKERRQ(ierr) ;
-  Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
-
+  ierr = MORSE_Desc_Destroy (&descA); CHKERRQ(ierr);
   if (solCLA) MpfFree(solCLA) ; solCLA=NULL ;
 
 #else

@@ -37,6 +37,10 @@ int main(int argc, char **argv) {
     testedAlgo = _inverseHMAT ;
     printf("Testing : inverse HMAT.\n") ;
   }
+  if (MpfArgHasName(&argc, argv, 1, "-gemvchameleon") > 0) {
+    testedAlgo = _gemvCHAMELEON ;
+    printf("Testing : gemv CHAMELEON.\n") ;
+  }
   if (MpfArgHasName(&argc, argv, 1, "-solvechameleon") > 0) {
     testedAlgo = _solveCHAMELEON ;
     printf("Testing : solve CHAMELEON.\n") ;
@@ -48,6 +52,7 @@ int main(int argc, char **argv) {
     case _inverseHMAT: // Add "--hmat" in the command line if it is not yet there
       if (!MpfArgHasName(&argc, argv, 0, "--hmat")) argv[argc++]="--hmat";
       break;
+    case _gemvCHAMELEON:
     case _solveCHAMELEON: // Add "--chameleon" in the command line if it is not yet there
       if (!MpfArgHasName(&argc, argv, 0, "--chameleon")) argv[argc++]="--chameleon";
       break;
@@ -214,6 +219,7 @@ int main(int argc, char **argv) {
     case _inverseHMAT:
       ierr = testHMAT() ; CHKERRQ(ierr) ;
       break;
+    case _gemvCHAMELEON:
     case _solveCHAMELEON:
       ierr = testCHAMELEON(); CHKERRQ(ierr);
       break;

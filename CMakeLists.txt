@@ -142,9 +142,11 @@ if(HMAT_FOUND)
   add_test(NAME FEMinverseH_Z COMMAND test_FEMBEM --fem -nbpts 1000 -z --hmat -inversehmat --nosym)
 endif(HMAT_FOUND)
 if(CHAMELEON_FOUND)
+  add_test(NAME FEMgemvC_C COMMAND test_FEMBEM --bem -nbpts 1500 -c -gemvchameleon )
+  add_test(NAME FEMgemvC_D COMMAND test_FEMBEM --bem -nbpts 1500 -d -gemvchameleon )
   add_test(NAME FEMsolveC_C COMMAND test_FEMBEM --bem -nbpts 800 -c -solvechameleon )
-  add_test(NAME FEMgemvC_S COMMAND test_FEMBEM --bem -nbpts 1000 -s -solvechameleon --nosym)
-  add_test(NAME FEMinverseC_Z COMMAND test_FEMBEM --bem -nbpts 900 -z -solvechameleon --nosym)
+  add_test(NAME FEMsolvenoC_S COMMAND test_FEMBEM --bem -nbpts 1000 -s -solvechameleon --nosym)
+  add_test(NAME FEMsolvenoC_Z COMMAND test_FEMBEM --bem -nbpts 900 -z -solvechameleon --nosym)
 endif(CHAMELEON_FOUND)
 
 # ========================

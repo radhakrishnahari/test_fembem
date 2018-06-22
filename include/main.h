@@ -164,6 +164,7 @@ enum algo {
   _gemvHMAT,
   _solveHMAT,
   _inverseHMAT,
+  _gemvCHAMELEON,
   _solveCHAMELEON
 } ;
 

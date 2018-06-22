@@ -613,8 +613,8 @@ Time get_time() {
   result.tv_sec = (int64_t) dTime;
   result.tv_nsec = (int64_t) (1.e9 * (dTime - result.tv_sec));
   if (result.tv_nsec >= 1000000000) {
-      result.tv_sec += 1;
-      result.tv_nsec = 0;
+    result.tv_sec += 1;
+    result.tv_nsec = 0;
   }
 #elif defined(HAVE_LIBRT)
   int ierr ;
@@ -681,7 +681,7 @@ void simpleToDouble(void *data, int n) {
 
   dest =(double*)(data) ;
   src =(float*)(data)  ;
-   /* Commence la conversion par la fin pour ne pas ecraser les donnees */
+  /* Commence la conversion par la fin pour ne pas ecraser les donnees */
   for (i=n-1 ; i>=0 ; i--) {
     tmp=src[i] ;
     dest[i]=0. ;
@@ -707,19 +707,19 @@ void doubleToSimple(void *data, int n) {
 #ifdef HAVE_HMAT
 /* ================================================================================== */
 int hmat_get_sync_exec(void) {
-    return 0;
+  return 0;
 }
 /* ================================================================================== */
 static void update_progress(hmat_progress_t * ctx) {
-    MPI_Comm comm = ctx->user_data;
-    Mpf_progressBar(comm, ctx->current, ctx->max);
+  MPI_Comm comm = ctx->user_data;
+  Mpf_progressBar(comm, ctx->current, ctx->max);
 }
 /* ================================================================================== */
 static void print_params(hmat_settings_t * s) {
-    int rank = 0;
-    MPI_Comm_rank(MPI_COMM_WORLD, &rank);
-    if(rank == 0)
-        hmat_print_parameters(s);
+  int rank = 0;
+  MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+  if(rank == 0)
+    hmat_print_parameters(s);
 }
 #endif
 /* ================================================================================== */
@@ -743,20 +743,20 @@ int SCAB_Init(int* argc, char*** argv) {
   }
   /* Display the level of support of threads by MPI */
   switch (provided) {
-  case MPI_THREAD_SINGLE:
-    Mpf_printf(MPI_COMM_WORLD,"MPI thread level provided = MPI_THREAD_SINGLE\n");
-    break;
-  case MPI_THREAD_FUNNELED:
-    Mpf_printf(MPI_COMM_WORLD,"MPI thread level provided = MPI_THREAD_FUNNELED\n");
-    break;
-  case MPI_THREAD_SERIALIZED:
-    Mpf_printf(MPI_COMM_WORLD,"MPI thread level provided = MPI_THREAD_SERIALIZED\n");
-    break;
-  case MPI_THREAD_MULTIPLE:
-    Mpf_printf(MPI_COMM_WORLD,"MPI thread level provided = MPI_THREAD_MULTIPLE\n");
-    break;
-  default:
-    Mpf_printf(MPI_COMM_WORLD,"MPI thread level provided = ???\n");
+    case MPI_THREAD_SINGLE:
+      Mpf_printf(MPI_COMM_WORLD,"MPI thread level provided = MPI_THREAD_SINGLE\n");
+      break;
+    case MPI_THREAD_FUNNELED:
+      Mpf_printf(MPI_COMM_WORLD,"MPI thread level provided = MPI_THREAD_FUNNELED\n");
+      break;
+    case MPI_THREAD_SERIALIZED:
+      Mpf_printf(MPI_COMM_WORLD,"MPI thread level provided = MPI_THREAD_SERIALIZED\n");
+      break;
+    case MPI_THREAD_MULTIPLE:
+      Mpf_printf(MPI_COMM_WORLD,"MPI thread level provided = MPI_THREAD_MULTIPLE\n");
+      break;
+    default:
+      Mpf_printf(MPI_COMM_WORLD,"MPI thread level provided = ???\n");
   }
 
   /* -------------------------------- */
@@ -771,9 +771,9 @@ int SCAB_Init(int* argc, char*** argv) {
 
     mpf_hmat_settings.factorization_type = hmat_factorization_ldlt;
     if(strcmp(hmat_get_version(), HMAT_VERSION))
-        Mpf_printf(MPI_COMM_WORLD, "***\n*** hmat version %s (compiled with version %s)\n", hmat_get_version(), HMAT_VERSION);
+      Mpf_printf(MPI_COMM_WORLD, "***\n*** hmat version %s (compiled with version %s)\n", hmat_get_version(), HMAT_VERSION);
     else
-        Mpf_printf(MPI_COMM_WORLD, "***\n*** hmat version %s\n", hmat_get_version());
+      Mpf_printf(MPI_COMM_WORLD, "***\n*** hmat version %s\n", hmat_get_version());
     const char *d, *t;
     hmat_get_build_date(&d, &t);
     Mpf_printf(MPI_COMM_WORLD,"*** Built on %s at %s\n***\n", d, t);

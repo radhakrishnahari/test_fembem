@@ -42,6 +42,8 @@ int printHelp() {
          "     -gemvhmat: gemv HMAT.\n"
          "     -solvehmat: solve HMAT.\n"
          "     -inversehmat: inverse HMAT.\n"
+         "     -gemvchameleon: gemv CHAMELEON.\n"
+         "     -solvechameleon: solve CHAMELEON.\n"
          "\n"
          "     Options for HMAT tests\n"
          "     --use_simple_assembly: Using simple assembly routine for HMAT. Default: NO.\n"
@@ -68,6 +70,11 @@ int printHelp() {
          "     --hmat-dump-trace: Dump trace at the end of the algorithms (depends on the runtime).\n"
          "     --hmat-val-rerun: For blocks above error threshold, re-run the compression algorithm.\n"
          "     --hmat-val-dump: For blocks above error threshold, dump the faulty block to disk.\n"
+         "\n"
+         "     Options for CHAMELEON tests\n"
+         "     --chameleon-ngpus: Number of GPUs"
+         "     --chameleon-ncpus: Number of CPUs"
+         "     --chameleon-tile: Tile size"
          "\n"
          "     -h/--help: Display this help\n\n");
 
