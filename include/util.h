@@ -228,6 +228,18 @@ _EXTERN_TEST_FEMBEM_ MpfConst Mpf_zero
 ={&Mpf_s_zero, &Mpf_d_zero, &Mpf_c_zero, &Mpf_z_zero}
  #endif
  ;
+/*! \brief 0 in integer type. */
+_EXTERN_TEST_FEMBEM_ int Mpf_i_zero
+#ifdef   ___TEST_FEMBEM___
+=0
+#endif
+;
+/*! \brief 1 in integer type. */
+_EXTERN_TEST_FEMBEM_ int Mpf_i_one
+#ifdef   ___TEST_FEMBEM___
+=1
+#endif
+;
 
 /* ================================================================================== */
 /*! \brief Size (in bytes) of the different non-zero scalar types. */
@@ -236,6 +248,12 @@ _EXTERN_TEST_FEMBEM_ size_t Mpf_nonzerostype_size[nbScalarType]
 ={sizeof(SnonZero), sizeof(DnonZero), sizeof(CnonZero), sizeof(ZnonZero)}
  #endif
  ;
+/*! \brief MPI type associated to each scalar type. */
+_EXTERN_TEST_FEMBEM_ MPI_Datatype Mpf_mpitype[nbScalarType]
+#ifdef   ___TEST_FEMBEM___
+={MPI_FLOAT, MPI_DOUBLE, MPI_COMPLEX, MPI_DOUBLE_COMPLEX}
+#endif
+;
 
 #ifdef HAVE_HMAT
 struct mpf_hmat_settings_t {

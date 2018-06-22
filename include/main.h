@@ -15,6 +15,9 @@
 #ifdef HAVE_HMAT
 #include "hmat/hmat.h"
 #endif
+#ifdef HAVE_CHAMELEON
+#include "morse.h"
+#endif
 #include "util.h"
 /* ================================================================================= */
 /*! \brief  List of numerical model (and matrix content) that we can test.
@@ -160,7 +163,8 @@ enum algo {
   _undefined,
   _gemvHMAT,
   _solveHMAT,
-  _inverseHMAT
+  _inverseHMAT,
+  _solveCHAMELEON
 } ;
 
 /*! \brief  Algorithms that we want to test. */
@@ -304,9 +308,11 @@ int prepareTEST(void);
 double* createCylinder(void) ;
 void interactionKernel(void* data, int i, int j, void* result) ;
 int printHelp() ;
-void computeDenseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColSup, int *___Inf, int *___Sup, int *iloc, int *jloc, int *tailleS, int *tailleL, void *bloc, void *context);
+void computeDenseBlockFEMBEM(int *LigInf, int *LigSup, int *ColInf, int *ColSup, int *___Inf, int *___Sup, int *iloc, int *jloc, int *tailleS, int *tailleL, void *bloc, void *context);
+void computeDenseBlockFEMBEM_Cprec(int *LigInf, int *LigSup, int *ColInf, int *ColSup, int *___Inf, int *___Sup, int *iloc, int *jloc, int *tailleS, int *tailleL, void *bloc, void *context);
 void prepare_hmat(int, int, int, int, int*, int*, int*, int*, void*, hmat_block_info_t *);
 void advanced_compute_hmat(struct hmat_block_compute_context_t*);
 int readFlagsTestHMAT(int *argc, char ***argv) ;
+int testCHAMELEON(void);
 /* ============================================================================================================ */
 #endif

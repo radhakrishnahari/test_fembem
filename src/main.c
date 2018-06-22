@@ -37,12 +37,19 @@ int main(int argc, char **argv) {
     testedAlgo = _inverseHMAT ;
     printf("Testing : inverse HMAT.\n") ;
   }
+  if (MpfArgHasName(&argc, argv, 1, "-solvechameleon") > 0) {
+    testedAlgo = _solveCHAMELEON ;
+    printf("Testing : solve CHAMELEON.\n") ;
+  }
   /* Check the test */
   switch(testedAlgo) {
     case _gemvHMAT:
     case _solveHMAT:
     case _inverseHMAT: // Add "--hmat" in the command line if it is not yet there
       if (!MpfArgHasName(&argc, argv, 0, "--hmat")) argv[argc++]="--hmat";
+      break;
+    case _solveCHAMELEON: // Add "--chameleon" in the command line if it is not yet there
+      if (!MpfArgHasName(&argc, argv, 0, "--chameleon")) argv[argc++]="--chameleon";
       break;
     case _undefined:
     default:
@@ -206,6 +213,9 @@ int main(int argc, char **argv) {
     case _solveHMAT:
     case _inverseHMAT:
       ierr = testHMAT() ; CHKERRQ(ierr) ;
+      break;
+    case _solveCHAMELEON:
+      ierr = testCHAMELEON(); CHKERRQ(ierr);
       break;
     default:
       SETERRQ(1, "Unknown algorithm=%d", testedAlgo);

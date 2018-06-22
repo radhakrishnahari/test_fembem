@@ -92,6 +92,15 @@ if(HMAT_FOUND)
 endif(HMAT_FOUND)
 
 # ========================
+# CHAMELEON
+# ========================
+find_package(CHAMELEON)
+if(CHAMELEON_FOUND)
+  include_directories(${CHAMELEON_INCLUDE_DIRS})
+  set(HAVE_CHAMELEON TRUE)
+endif(CHAMELEON_FOUND)
+
+# ========================
 # Warning flags
 # ========================
 include(CheckCCompilerFlag)
@@ -109,13 +118,13 @@ configure_file("${PROJECT_SOURCE_DIR}/CMake/config.h.in" "${CMAKE_CURRENT_BINARY
 # Generation of executables
 # ============================
 file(GLOB_RECURSE TEST_SOURCES RELATIVE ${PROJECT_SOURCE_DIR} src/*.c include/*.h)
-add_executable(test_fembem ${TEST_SOURCES})
-target_link_libraries(test_fembem ${M_LIBRARY};${HMAT_LIBRARIES};${MPI_C_LIBRARIES})
+add_executable(test_FEMBEM ${TEST_SOURCES})
+target_link_libraries(test_FEMBEM ${M_LIBRARY};${HMAT_LIBRARIES};${CHAMELEON_LIBRARIES};${MPI_C_LIBRARIES})
 
 # ========================
 # INSTALL
 # ========================
-install(TARGETS test_fembem RUNTIME DESTINATION "${INSTALL_BIN_DIR}" COMPONENT Runtime)
+install(TARGETS test_FEMBEM RUNTIME DESTINATION "${INSTALL_BIN_DIR}" COMPONENT Runtime)
 
 # To install, for example, MSVC runtime libraries:
 include (InstallRequiredSystemLibraries)
@@ -125,13 +134,18 @@ include (InstallRequiredSystemLibraries)
 # ========================
 enable_testing()
 if(HMAT_FOUND)
-  add_test(NAME BEMsolveZ COMMAND test_fembem -nbpts 800 -z --hmat -solvehmat )
-  add_test(NAME BEMgemvD COMMAND test_fembem -nbpts 1000 -d --hmat -gemvhmat )
-  add_test(NAME BEMinverseS COMMAND test_fembem -nbpts 600 -s --hmat -inversehmat --nosym)
-  add_test(NAME FEMsolveC COMMAND test_fembem --fem -nbpts 2500 -c --hmat -solvehmat )
-  add_test(NAME FEMgemvS COMMAND test_fembem --fem -nbpts 4000 -s --hmat -gemvhmat )
-  add_test(NAME FEMinverseZ COMMAND test_fembem --fem -nbpts 1000 -z --hmat -inversehmat --nosym)
+  add_test(NAME BEMsolveH_Z COMMAND test_FEMBEM -nbpts 800 -z --hmat -solvehmat )
+  add_test(NAME BEMgemvH_D COMMAND test_FEMBEM -nbpts 1000 -d --hmat -gemvhmat )
+  add_test(NAME BEMinverseH_S COMMAND test_FEMBEM -nbpts 600 -s --hmat -inversehmat --nosym)
+  add_test(NAME FEMsolveH_C COMMAND test_FEMBEM --fem -nbpts 2500 -c --hmat -solvehmat )
+  add_test(NAME FEMgemvH_S COMMAND test_FEMBEM --fem -nbpts 4000 -s --hmat -gemvhmat )
+  add_test(NAME FEMinverseH_Z COMMAND test_FEMBEM --fem -nbpts 1000 -z --hmat -inversehmat --nosym)
 endif(HMAT_FOUND)
+if(CHAMELEON_FOUND)
+  add_test(NAME FEMsolveC_C COMMAND test_FEMBEM --bem -nbpts 800 -c -solvechameleon )
+  add_test(NAME FEMgemvC_S COMMAND test_FEMBEM --bem -nbpts 1000 -s -solvechameleon --nosym)
+  add_test(NAME FEMinverseC_Z COMMAND test_FEMBEM --bem -nbpts 900 -z -solvechameleon --nosym)
+endif(CHAMELEON_FOUND)
 
 # ========================
 # FINAL LOG

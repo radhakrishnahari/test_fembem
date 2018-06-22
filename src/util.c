@@ -724,6 +724,12 @@ static void print_params(hmat_settings_t * s) {
 #endif
 /* ================================================================================== */
 static int MPI_MUST_DIE=0 ;
+#ifdef HAVE_HMAT
+static int hmat_initialized = 0;
+#endif
+#ifdef HAVE_CHAMELEON
+static int chameleon_initialized = 0;
+#endif
 /* ================================================================================== */
 int SCAB_Init(int* argc, char*** argv) {
   int flag, ierr;
@@ -855,8 +861,50 @@ int SCAB_Init(int* argc, char*** argv) {
       mpf_hmat_settings.interfaces[i].init();
     }
     mpf_hmat_settings.progress.update = update_progress;
+    hmat_initialized=1;
 #else
     SETERRQ(1, "HMatrix solver not available");
+#endif
+  }
+
+  /* ---------------------------------- */
+  /* -- Gestion du solveur CHAMELEON -- */
+  /* ---------------------------------- */
+  if (MpfArgHasName(argc, *argv, 1, "--chameleon") > 0) {
+#ifdef HAVE_CHAMELEON
+    Mpf_printf(MPI_COMM_WORLD, "CHAMELEON solver\n");
+
+    /* Number of GPUs and CPUs for the CHAMELEON solver.
+       Default value for nCPUs: OMP_NUM_THREADS (or 12 if it is not set)
+                     for NGPUS: 0
+     */
+    int nbCPUs=12, nbGPUs=0;
+    char *s_num;
+    if ( ((s_num=getenv("OMP_NUM_THREADS")) != NULL) && (atoi(s_num) != 0) )
+      nbCPUs=atoi(s_num) ;
+    MpfArgGetInt( argc, *argv, 1, "--chameleon-ngpus", &nbGPUs);
+    MpfArgGetInt( argc, *argv, 1, "--chameleon-ncpus", &nbCPUs);
+    ierr = MORSE_Init (nbCPUs, nbGPUs); CHKERRQ(ierr);
+    Mpf_printf(MPI_COMM_WORLD, "[Chameleon] Using lib CHAMELEON with %d cores, %d gpus.\n", nbCPUs, nbGPUs);
+
+    setenv ("STARPU_HISTORY_MAX_ERROR", "32000", 1); // Otherwise, StarPU will print a lot of useless warnings.
+
+    /* Tile size for the CHAMELEON solver */
+    int nb;
+    if (MpfArgGetInt( argc, *argv, 1, "--chameleon-tile", &nb)) {
+      Mpf_printf(MPI_COMM_WORLD, "[Chameleon] Tile size for the CHAMELEON solver : %d\n", nb );
+      ierr = MORSE_Set(MORSE_TILE_SIZE, nb);  CHKERRQ(ierr);
+    }
+
+    // Activate warnings and errors in Chameleon
+    ierr = MORSE_Enable(MORSE_WARNINGS); CHKERRQ(ierr);
+
+    // Increase maximum tiles number in Chameleon (2**27=134M, allowing approx. 3,7 Mdof with a tile size of 320, but allowing only 8 differents Chameleon matrices to be created)
+    MORSE_user_tag_size(31, 27);
+
+    chameleon_initialized=1;
+#else
+    SETERRQ(1, "CHAMELEON solver not available");
 #endif
   }
 
@@ -867,9 +915,19 @@ int SCAB_Exit(int* argc, char** argv) {
   int ierr=0;
 
 #ifdef HAVE_HMAT
-  int i;
-  for(i = HMAT_SIMPLE_PRECISION; i <= HMAT_DOUBLE_COMPLEX; i++)
-     mpf_hmat_settings.interfaces[i].finalize();
+  if (hmat_initialized) {
+    int i;
+    for(i = HMAT_SIMPLE_PRECISION; i <= HMAT_DOUBLE_COMPLEX; i++)
+      mpf_hmat_settings.interfaces[i].finalize();
+    hmat_initialized=0;
+  }
+#endif
+
+#ifdef HAVE_CHAMELEON
+  if (chameleon_initialized) {
+    ierr = MORSE_Finalize (); CHKERRQ(ierr);
+    chameleon_initialized=0;
+  }
 #endif
 
   if (MPI_MUST_DIE) {

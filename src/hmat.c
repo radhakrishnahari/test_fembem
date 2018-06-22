@@ -282,9 +282,9 @@ advanced_compute_hmat(struct hmat_block_compute_context_t *b) {
   \param bloc   output buffer
   \param context Pointer on the user's context, set with MpfSetUserContext()
 */
-void computeDenseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColSup,
-                               int *___Inf, int *___Sup, int *iloc, int *jloc,
-                               int *tailleS, int *tailleL, void *bloc, void *context) {
+void computeDenseBlockFEMBEM(int *LigInf, int *LigSup, int *ColInf, int *ColSup,
+                             int *___Inf, int *___Sup, int *iloc, int *jloc,
+                             int *tailleS, int *tailleL, void *bloc, void *context) {
   ASSERTA(*iloc==1);
   ASSERTA(*jloc==1);
   ASSERTA(*___Inf==0);
@@ -314,3 +314,38 @@ void computeDenseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColSu
   free_block_data(block_info.user_data);
 }
 
+/*! \brief Computes a block for the matrix of interactions.
+
+  This is exactly like computeDenseBlockFEMBEM() but in simple complex or simple precision arithmetics.
+*/
+void computeDenseBlockFEMBEM_Cprec(int *LigInf, int *LigSup, int *ColInf, int *ColSup,
+                                   int *___Inf, int *___Sup, int *iloc, int *jloc,
+                                   int *tailleS, int *tailleL, void *bloc, void *context) {
+  int id, ic, il, inxBloc ;
+  char *zbloc ;
+
+  zbloc=(char*)MpfCalloc((*tailleS)*(*___Sup - *___Inf), sizeof(double)*(complexALGO?2:1)); CHKPTRA(zbloc) ;
+
+  /* Appelle la routine en double precision */
+  computeDenseBlockFEMBEM( LigInf, LigSup, ColInf, ColSup ,
+                           ___Inf, ___Sup, iloc, jloc,
+                           tailleS, tailleL, zbloc, context) ;
+
+  for (id = 0 ; id < *___Sup - *___Inf ; id++) {
+    for (ic = ColInf[0]-1; ic < ColSup[0] ; ic++) {
+      for (il = LigInf[0]-1; il < LigSup[0] ; il++) {
+        inxBloc = (*tailleL)*(ic-ColInf[0] +1)  + il - LigInf[0] + 1 + (*iloc   - 1) + (*jloc   - 1) * (*tailleL) +
+            (*tailleS)*id;
+        if (stype == SIMPLE_COMPLEX) {
+          ((C_type*)bloc)[inxBloc].r = (float)(((Z_type*)zbloc)[inxBloc].r) ;
+          ((C_type*)bloc)[inxBloc].i = (float)(((Z_type*)zbloc)[inxBloc].i) ;
+        } else {
+          ((float*)bloc)[inxBloc]   = (float)(((double*)zbloc)[inxBloc]) ;
+        }
+      }
+    }
+  }
+
+  if (zbloc) MpfFree(zbloc) ; zbloc=NULL ;
+}
+/* ================================================================================== */
