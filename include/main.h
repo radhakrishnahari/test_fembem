@@ -158,6 +158,13 @@ _EXTERN_TEST_FEMBEM_ double radiusLeaf
 #endif
   ;
 
+/*! \brief  Write a VTK file of the mesh. */
+_EXTERN_TEST_FEMBEM_ int writeMesh
+#ifdef ___TEST_FEMBEM___
+=0
+#endif
+  ;
+
 /*! \brief  List of  algorithms that we can test. */
 enum algo {
   _undefined,

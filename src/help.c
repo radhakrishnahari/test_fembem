@@ -18,6 +18,7 @@ int printHelp() {
          "     -sparserhs: Sparsity of the right hand sides (1 non-zero value every 'n' values). Default is nbpts/20.log10(nbpts).\n"
          "     -lambda: Wavelength (for oscillatory kernels). Mutually exclusive with -ptsperlambda. No default.\n"
          "     -ptsperlambda: Points per wavelength on the main cylinder (for oscillatory kernels). No default.\n"
+         "     --write-mesh: Write a VTK file 'mesh.vtu' of the FEM mesh. Default is OFF.\n"
          "\n"
          "     BEM tests use a surfacic cylinder with an optionnal cylinder detail, defined with:\n"
          "     -radius: Radius of the cylinder. Default is 2.\n"

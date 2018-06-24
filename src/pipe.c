@@ -56,10 +56,6 @@ int computeCoordPipe(int i, double *coord) {
   static double zStep=0.;
   double theta;
 
-  if (i<0 || i>=nbPts) {
-    SETERRQ(1, "Incorrect unknown number %d, should be in [0, %d[\n", i, nbPts);
-  }
-
   if (angleStep==0.) {
     /* The pipe is defined as follows: its height is 'height', the points are located between 'radius'
        and 'radius/2'. We have n_r, n_z, n_l points in the direction z, radial and orthoradial.
@@ -84,7 +80,10 @@ int computeCoordPipe(int i, double *coord) {
     nbPtsMain = nbPtsBEM;
 
     Mpf_printf(MPI_COMM_WORLD, "Pipe dimensions: dn_r=%g n_r=%d dn_l=%g n_l=%d dn_z=%g n_z=%d meshStep=%g zStep=%g angleStep=%g\n", dn_r, n_r, dn_l, n_l, dn_z, n_z, meshStep, zStep, angleStep);
+  }
 
+  if (i<0 || i>=n_z*n_l*n_r) {
+    SETERRQ(1, "Incorrect unknown number %d, should be in [0, %d[\n", i, n_z*n_l*n_r);
   }
 
   /* The number of point per helix is n_z.n_l
@@ -129,8 +128,36 @@ static int addValue(int lig, int col, double val) {
 }
 /* ============================================================================================================ */
 int createFemMatrix() {
-  int nbHexa=0;
+  int nbHexa=0, ierr, rank, iVtk;
   int defTetra[5][4]= { {0,1,2,4}, {1,4,5,7}, {1,2,3,7}, {2,4,6,7}, {1,2,4,7}};
+  FILE *fvtk;
+
+  ierr = MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+  if (rank==0 && writeMesh) {
+    fvtk=fopen("mesh.vtu", "w");
+    // VTK Header
+    fprintf(fvtk, "<?xml version=\"1.0\"?>\n");
+    fprintf(fvtk, "<VTKFile type=\"UnstructuredGrid\" version=\"0.1\" "
+                  "byte_order=\"LittleEndian\" compressor=\"vtkZLibDataCompressor\">\n");
+    fprintf(fvtk, "\t<UnstructuredGrid>\n");
+    fprintf(fvtk, "\t\t<Piece NumberOfPoints=\"%d\" NumberOfCells=\"%d\">\n",
+            n_r*n_z*n_l, 5*(n_r*n_l*n_z-n_l*n_z-(n_r-1)*(n_l+1)));
+    // Write the vertices
+    fprintf(fvtk, "\t\t\t<Points>\n");
+    fprintf(fvtk, "\t\t\t\t<DataArray type=\"Float32\""
+                  " NumberOfComponents=\"3\" format=\"ascii\">\n");
+    double coord[3];
+    for (iVtk = 0; iVtk < n_r*n_z*n_l; iVtk++) {
+      ierr = computeCoordPipe(iVtk, coord); CHKERRQ(ierr);
+      fprintf(fvtk, "%g %g %g\n", (float) (coord[0]), (float)(coord[1]), (float)(coord[2]));
+    }
+    fprintf(fvtk, "\t\t\t\t</DataArray>\n");
+    fprintf(fvtk, "\t\t\t</Points>\n");
+    // VTK Elements
+    fprintf(fvtk, "\t\t\t<Cells>\n");
+    fprintf(fvtk, "\t\t\t\t<DataArray "
+                  "type=\"Int32\" Name=\"connectivity\" format=\"ascii\">\n");
+  }
 
   /* Loop on the hexaedre: We loop on the bottom-left-exterior corner of the hexaedre and check
      that the 7 other vertices are valid.
@@ -174,17 +201,50 @@ int createFemMatrix() {
 
       // Loop on the unkowns (=vertices) in this tetrahedron
       // Each unknown interacts with the other unknown in the same tetrahedron
-      // Value of the interaction is 1 for self, 0.5 otherwise
+      // Value of the interaction is 0.1 for self, 0.05 otherwise
       for (i=0 ; i<4 ; i++)
         if (i_vert_t[i] >= 0 && i_vert_t[i] < nbPts)
           for (j=0 ; j<4 ; j++)
             if (i_vert_t[j] >= 0 && i_vert_t[j] < nbPts)
               addValue(i_vert_t[i], i_vert_t[j], i==j ? 0.1 : 0.05);
+
+      if (rank==0 && writeMesh)
+        fprintf(fvtk, "%d %d %d %d\n", i_vert_t[0], i_vert_t[1], i_vert_t[2], i_vert_t[3]);
+
     }
   }
+
+  if (rank==0 && writeMesh) {
+    // Check that the number of hexas created matches the one computed at the beginning and written in the vtk header
+    ASSERTQ(nbHexa == n_r*n_l*n_z-n_l*n_z-(n_r-1)*(n_l+1));
+    fprintf(fvtk, "\t\t\t\t</DataArray>\n");
+    /* Ecriture des offsets */
+    fprintf(fvtk, "\t\t\t\t<DataArray "
+                  "type=\"Int32\" Name=\"offsets\" format=\"ascii\">\n");
+    for (iVtk = 0; iVtk < nbHexa*5; iVtk++) {
+      fprintf(fvtk, "%d ", iVtk*4+4);
+      if (iVtk % 10 == 9)
+        fprintf(fvtk, "\n");
+    }
+    fprintf(fvtk, "\t\t\t\t</DataArray>\n");
+
+    /* Ecriture des types d'elements */
+    fprintf(fvtk, "\t\t\t\t<DataArray "
+                  "type=\"UInt8\" Name=\"types\" format=\"ascii\">\n");
+    for (iVtk = 0; iVtk < nbHexa*5; iVtk++) {
+      fprintf(fvtk, "%d ", 10); // For VTK_TETRA
+      if (iVtk % 10 == 9)
+        fprintf(fvtk, "\n");
+    }
+    fprintf(fvtk, "\t\t\t\t</DataArray>\n");
+    fprintf(fvtk, "\t\t\t</Cells>\n");
+    fprintf(fvtk, "\t\t</Piece>\n\t</UnstructuredGrid>\n</VTKFile>\n");
+    fclose(fvtk);
+  }
+
   Mpf_printf(MPI_COMM_WORLD, "Number of hexaedres = %d\n", nbHexa);
   Mpf_printf(MPI_COMM_WORLD, "Number of NNZ before sort = %d\n", nnz_FEM);
-  int ierr=Z_sortAndCompact(z_matComp_FEM, &nnz_FEM) ; CHKERRQ(ierr) ;
+  ierr=Z_sortAndCompact(z_matComp_FEM, &nnz_FEM) ; CHKERRQ(ierr) ;
   Mpf_printf(MPI_COMM_WORLD, "Number of NNZ after sort = %d\n", nnz_FEM);
 
   /* Store in ptr_ordered_FEM the beginning of each line in z_matComp */

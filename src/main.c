@@ -96,6 +96,12 @@ int main(int argc, char **argv) {
     Mpf_printf(MPI_COMM_WORLD, "Reading nbPts = %d\n", nbPts) ;
   }
 
+  /* --- Write a VTK file 'mesh.vtu' of the FEM mesh --- */
+  if (MpfArgHasName(&argc, argv, 1, "--write-mesh")) {
+    writeMesh=1;
+    Mpf_printf(MPI_COMM_WORLD, "Write a VTK file 'mesh.vtu' of the FEM mesh\n") ;
+  }
+
   switch(testedModel){
     case _bem: // 2D mesh
       nbPtsBEM = nbPts;
