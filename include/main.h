@@ -140,7 +140,7 @@ _EXTERN_TEST_FEMBEM_ double lambda
 /*! \brief  Number of points per wavelength (for oscillatory kernels) on the main cylinder. */
 _EXTERN_TEST_FEMBEM_ double ptsPerLambda
 #ifdef ___TEST_FEMBEM___
-=-1.
+=10.
 #endif
   ;
 
@@ -268,7 +268,9 @@ _EXTERN_TEST_FEMBEM_ int *ptr_ordered_FEM
 typedef struct {
   /*! \brief Pointer on the data used to assembly Mat/vec with computeDenseBlockRHS() */
   void *dataVec;
-} contextTestMPF;
+  /*! \brief Offset on row and column when building sub-part of the FEM-BEM matrix */
+  int rowOffset, colOffset;
+} contextTestFEMBEM;
 /* ============================================================================================================ */
 #ifndef HAVE_HMAT
 // If we compile without hmat, we need these phony declarations to use prepare_block()/advanced_compute_hmat() in computeDenseBlockFEMBEM()

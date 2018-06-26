@@ -5,6 +5,7 @@
 #include "main.h"
 /* ============================================================================================================ */
 void Morse_build_callback_FEMBEM(int row_min, int row_max, int col_min, int col_max, void *buffer, int ld, void *user_context) {
+  ASSERTA(user_context);
 
   // To have 1-based index, as expected in createmultiblock()
   row_min++ ;
@@ -101,8 +102,9 @@ int testCHAMELEON(void) {
   // Assembly driven by chameleon and using the callback Morse_build_callback_FEMBEM() defined above
   temps_initial = getTime ();
   MORSE_enum uplo = symMatSolver ? MorseLower : MorseUpperLower;
+  contextTestFEMBEM *myCtx = (contextTestFEMBEM*)MpfCalloc(1, sizeof(contextTestFEMBEM)) ; CHKPTRQ(myCtx);
   ASSERTQ(MORSE_build_Tile);
-  ierr = MORSE_build_Tile(uplo, descA, (void*)NULL, (void*)Morse_build_callback_FEMBEM); CHKERRQ(ierr);
+  ierr = MORSE_build_Tile(uplo, descA, myCtx, (void*)Morse_build_callback_FEMBEM); CHKERRQ(ierr);
   temps_final = getTime ();
   temps_cpu = temps_final - temps_initial ;
   Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCHAMELEONCreation = %f \n", temps_cpu) ;

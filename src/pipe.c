@@ -347,6 +347,7 @@ void computeSparseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColS
   /* Extract in the FEM/BEM matrix the elements located in these intervals of rows and columns */
   int nnzTemp=0 ;
   int row, col, pos;
+  ASSERTA(context);
 
   ASSERTA(*___Inf == 0);
   ASSERTA(*___Sup == 1);

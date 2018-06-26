@@ -132,17 +132,20 @@ int main(int argc, char **argv) {
   /* Wavelength */
   if (MpfArgGetDouble(&argc, argv, 1, "-lambda", &lambda)) {
     Mpf_printf(MPI_COMM_WORLD, "Reading lambda = %f\n", lambda) ;
+    ptsPerLambda=-1; // Just to remember that this value wasn't used
   }
   /* Points per wavelength */
   if (MpfArgGetDouble(&argc, argv, 1, "-ptsperlambda", &ptsPerLambda)) {
-    Mpf_printf(MPI_COMM_WORLD, "Reading ptsPerLambda = %f\n", ptsPerLambda) ;
     if (lambda!=-1.)
       SETERRQ(1, "Can not use both -lambda and -ptsPerLambda.") ;
+    Mpf_printf(MPI_COMM_WORLD, "Reading ptsPerLambda = %f\n", ptsPerLambda) ;
+  }
+  /* Setting lambda it it is not given by the user */
+  if (lambda==-1.) {
     ierr = getMeshStep(&step) ;
     lambda = ptsPerLambda*step ;
-    Mpf_printf(MPI_COMM_WORLD, "   Setting lambda= = %f\n", lambda) ;
+    Mpf_printf(MPI_COMM_WORLD, "   Setting lambda = %f (with %f points per wavelength)\n", lambda, ptsPerLambda) ;
   }
-  if (lambda==-1.) lambda=1. ; /* Default value */
 
   if (useDetail == 1) {
     //ici on est sur que lambda est initialise, ce dont on a besoin 

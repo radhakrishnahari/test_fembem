@@ -79,6 +79,8 @@ int testHMAT(void) {
     ctx.prepare = prepare_hmat;
     ctx.advanced_compute = advanced_compute_hmat;
   }
+  contextTestFEMBEM *myCtx = (contextTestFEMBEM*)MpfCalloc(1, sizeof(contextTestFEMBEM)) ; CHKPTRQ(myCtx);
+  ctx.user_context = myCtx;
   hi->assemble_generic(hmatrix, &ctx);
   temps_final = getTime ();
   temps_cpu = temps_final - temps_initial ;

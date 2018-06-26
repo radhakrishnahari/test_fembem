@@ -142,6 +142,7 @@ prepare_hmat(int row_start,
 {
   // silent unused variables warning
   (void)row_client2hmat;
+  ASSERTA(user_context);
   info->user_data = MpfCalloc(1, sizeof(block_data_t));
   block_data_t* bdata = (block_data_t*) info->user_data;
 
@@ -222,6 +223,7 @@ advanced_compute_hmat(struct hmat_block_compute_context_t *b) {
   double (*row_point)[3];
   double (*col_point)[3];
 
+  ASSERTA(bdata->user_context);
   col_point=&(bdata->col_points[b->col_start]);
   for (j = 0; j < b->col_count; ++j, col_point++) {
     int col = bdata->col_hmat2client ? bdata->col_hmat2client[j + b->col_start + bdata->col_start] : j + b->col_start + bdata->col_start;
@@ -289,6 +291,7 @@ void computeDenseBlockFEMBEM(int *LigInf, int *LigSup, int *ColInf, int *ColSup,
   ASSERTA(*jloc==1);
   ASSERTA(*___Inf==0);
   ASSERTA(*___Sup==1);
+  ASSERTA(context);
 
   // Call prepare_block() to initialize the data for computing this matrix block
   hmat_block_info_t block_info;
@@ -323,6 +326,7 @@ void computeDenseBlockFEMBEM_Cprec(int *LigInf, int *LigSup, int *ColInf, int *C
                                    int *tailleS, int *tailleL, void *bloc, void *context) {
   int id, ic, il, inxBloc ;
   char *zbloc ;
+  ASSERTA(context);
 
   zbloc=(char*)MpfCalloc((*tailleS)*(*___Sup - *___Inf), sizeof(double)*(complexALGO?2:1)); CHKPTRA(zbloc) ;
 

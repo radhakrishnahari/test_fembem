@@ -47,7 +47,7 @@ void computeDenseBlockData (int *LigInf, int *LigSup, int *ColInf, int *ColSup, 
   C_type *c_bloc=bloc ;
   Z_type *z_bloc=bloc ;
   ASSERTA(context);
-  contextTestMPF *myCtx = (contextTestMPF *)context;
+  contextTestFEMBEM *myCtx = (contextTestFEMBEM *)context;
   Z_type *z_data=(Z_type *)myCtx->dataVec ;
   D_type *d_data=(D_type *)myCtx->dataVec ;
 
