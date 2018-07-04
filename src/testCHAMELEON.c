@@ -85,7 +85,7 @@ int testCHAMELEON(void) {
       MORSE_build_Tile = MORSE_zbuild_Tile;
       break ;
     default :
-      SETERRQ(1, "MatCreate_CHAMELEON : unknown scalar type\n") ;
+      SETERRQ(1, "testCHAMELEON : unknown scalar type\n") ;
       break ;
   }
 
@@ -149,7 +149,7 @@ int testCHAMELEON(void) {
           ierr = MORSE_zgemm_Tile(MorseNoTrans, MorseNoTrans, (MORSE_Complex64_t)1., descA, descX, (MORSE_Complex64_t)0., descY); CHKERRQ(ierr);
           break ;
         default :
-          SETERRQ(1, "MatCreate_CHAMELEON : unknown scalar type\n") ;
+          SETERRQ(1, "testCHAMELEON : unknown scalar type\n") ;
           break ;
       }
       temps_final = getTime ();

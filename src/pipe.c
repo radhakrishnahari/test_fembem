@@ -245,6 +245,7 @@ int createFemMatrix() {
   Mpf_printf(MPI_COMM_WORLD, "Number of hexaedres = %d\n", nbHexa);
   Mpf_printf(MPI_COMM_WORLD, "Number of NNZ before sort = %d\n", nnz_FEM);
   ierr=Z_sortAndCompact(z_matComp_FEM, &nnz_FEM) ; CHKERRQ(ierr) ;
+  z_matComp_FEM=(ZnonZero*)MpfRealloc(z_matComp_FEM,nnz_FEM*sizeof(ZnonZero)); CHKPTRQ(z_matComp_FEM) ;
   Mpf_printf(MPI_COMM_WORLD, "Number of NNZ after sort = %d\n", nnz_FEM);
 
   /* Store in ptr_ordered_FEM the beginning of each line in z_matComp */
@@ -361,13 +362,14 @@ void computeSparseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColS
       for (pos = ptr_ordered_FEM[row]; pos < ptr_ordered_FEM[row+1]; ++pos)
         if (z_matComp_FEM[pos].j >= *ColInf-1 && z_matComp_FEM[pos].j <= *ColSup-1)
           nnzTemp++;
+    matComp[0]=MpfRealloc(matComp[0], Mpf_nonzerostype_size[stype]*(nnz[0]+nnzTemp)); CHKPTRA(matComp[0]);
+    // pointer on the newly allocated area
+    SnonZero* s_matComp=(SnonZero*)(matComp[0])+nnz[0];
+    DnonZero* d_matComp=(DnonZero*)(matComp[0])+nnz[0];
+    CnonZero* c_matComp=(CnonZero*)(matComp[0])+nnz[0];
+    ZnonZero* z_matComp=(ZnonZero*)(matComp[0])+nnz[0];
+    // update the total number of non-zero
     nnz[0] += nnzTemp;
-    matComp[0]=MpfRealloc(matComp[0], Mpf_nonzerostype_size[stype]*nnz[0]); CHKPTRA(matComp[0]);
-
-    SnonZero* s_matComp=(SnonZero*)(matComp[0]);
-    DnonZero* d_matComp=(DnonZero*)(matComp[0]);
-    CnonZero* c_matComp=(CnonZero*)(matComp[0]);
-    ZnonZero* z_matComp=(ZnonZero*)(matComp[0]);
 
     /* Copy the new values and convert the coordinates to local indices */
     for (row=*LigInf-1 ; row<=*LigSup-1 ; row++)
@@ -421,13 +423,14 @@ void computeSparseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColS
     for (row=*LigInf-1 ; row<=*LigSup-1 && row<nbPtsBEM; row++)
       for (col=*ColInf-1 ; col<=*ColSup-1 && col<nbPtsBEM; col++)
         nnzTemp++;
+    matComp[0]=MpfRealloc(matComp[0], Mpf_nonzerostype_size[stype]*(nnz[0]+nnzTemp)); CHKPTRA(matComp[0]);
+    // pointer on the newly allocated area
+    SnonZero* s_matComp=(SnonZero*)(matComp[0])+nnz[0];
+    DnonZero* d_matComp=(DnonZero*)(matComp[0])+nnz[0];
+    CnonZero* c_matComp=(CnonZero*)(matComp[0])+nnz[0];
+    ZnonZero* z_matComp=(ZnonZero*)(matComp[0])+nnz[0];
+    // update the total number of non-zero
     nnz[0] += nnzTemp;
-    matComp[0]=MpfRealloc(matComp[0], Mpf_nonzerostype_size[stype]*nnz[0]); CHKPTRA(matComp[0]);
-
-    SnonZero* s_matComp=(SnonZero*)(matComp[0]);
-    DnonZero* d_matComp=(DnonZero*)(matComp[0]);
-    CnonZero* c_matComp=(CnonZero*)(matComp[0]);
-    ZnonZero* z_matComp=(ZnonZero*)(matComp[0]);
 
     double coord_i[3], coord_j[3];
     int ierr;
@@ -492,6 +495,8 @@ void computeSparseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColS
     default:
       break;
   } /* switch (stype) ... */
+
+  ASSERTA(*nnz <= (*LigSup-*LigInf+1)*(*ColSup-*ColInf+1));
 
   return;
 }

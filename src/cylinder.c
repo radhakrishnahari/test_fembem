@@ -68,7 +68,7 @@ int computeCoordCylinderMain(int i, double *coord) {
   \return 0 for success
 */
 int computeCoordCylinder(int i, double *coord) {
-  ASSERTQ(i<nbPtsBEM);
+  ASSERTQ(i<nbPtsBEM && i>=0);
   if (useDetail && i >= nbPtsMain) {
     i = i - nbPtsMain;
     return computeCoordCylinderDetail(i, coord);
