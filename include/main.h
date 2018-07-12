@@ -16,7 +16,7 @@
 #include "hmat/hmat.h"
 #endif
 #ifdef HAVE_CHAMELEON
-#include "morse.h"
+#include "chameleon.h"
 #endif
 #include "util.h"
 /* ================================================================================= */

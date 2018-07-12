@@ -884,7 +884,7 @@ int SCAB_Init(int* argc, char*** argv) {
       nbCPUs=atoi(s_num) ;
     MpfArgGetInt( argc, *argv, 1, "--chameleon-ngpus", &nbGPUs);
     MpfArgGetInt( argc, *argv, 1, "--chameleon-ncpus", &nbCPUs);
-    ierr = MORSE_Init (nbCPUs, nbGPUs); CHKERRQ(ierr);
+    ierr = CHAMELEON_Init (nbCPUs, nbGPUs); CHKERRQ(ierr);
     Mpf_printf(MPI_COMM_WORLD, "[Chameleon] Using lib CHAMELEON with %d cores, %d gpus.\n", nbCPUs, nbGPUs);
 
     setenv ("STARPU_HISTORY_MAX_ERROR", "32000", 1); // Otherwise, StarPU will print a lot of useless warnings.
@@ -893,14 +893,14 @@ int SCAB_Init(int* argc, char*** argv) {
     int nb;
     if (MpfArgGetInt( argc, *argv, 1, "--chameleon-tile", &nb)) {
       Mpf_printf(MPI_COMM_WORLD, "[Chameleon] Tile size for the CHAMELEON solver : %d\n", nb );
-      ierr = MORSE_Set(MORSE_TILE_SIZE, nb);  CHKERRQ(ierr);
+      ierr = CHAMELEON_Set(CHAMELEON_TILE_SIZE, nb);  CHKERRQ(ierr);
     }
 
     // Activate warnings and errors in Chameleon
-    ierr = MORSE_Enable(MORSE_WARNINGS); CHKERRQ(ierr);
+    ierr = CHAMELEON_Enable(CHAMELEON_WARNINGS); CHKERRQ(ierr);
 
     // Increase maximum tiles number in Chameleon (2**27=134M, allowing approx. 3,7 Mdof with a tile size of 320, but allowing only 8 differents Chameleon matrices to be created)
-    MORSE_user_tag_size(31, 27);
+    CHAMELEON_user_tag_size(31, 27);
 
     chameleon_initialized=1;
 #else
@@ -925,7 +925,7 @@ int SCAB_Exit(int* argc, char** argv) {
 
 #ifdef HAVE_CHAMELEON
   if (chameleon_initialized) {
-    ierr = MORSE_Finalize (); CHKERRQ(ierr);
+    ierr = CHAMELEON_Finalize (); CHKERRQ(ierr);
     chameleon_initialized=0;
   }
 #endif
