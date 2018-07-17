@@ -130,7 +130,7 @@ static int addValue(int lig, int col, double val) {
 int createFemMatrix() {
   int nbHexa=0, ierr, rank, iVtk;
   int defTetra[5][4]= { {0,1,2,4}, {1,4,5,7}, {1,2,3,7}, {2,4,6,7}, {1,2,4,7}};
-  FILE *fvtk;
+  FILE *fvtk=NULL;
 
   ierr = MPI_Comm_rank(MPI_COMM_WORLD, &rank);
   if (rank==0 && writeMesh) {
