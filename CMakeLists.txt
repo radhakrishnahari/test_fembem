@@ -94,9 +94,11 @@ endif(HMAT_FOUND)
 # ========================
 # CHAMELEON
 # ========================
-find_package(CHAMELEON)
+find_package(PkgConfig)
+pkg_check_modules (CHAMELEON chameleon)
 if(CHAMELEON_FOUND)
   include_directories(${CHAMELEON_INCLUDE_DIRS})
+  link_directories(${CHAMELEON_LIBRARY_DIRS})
   set(HAVE_CHAMELEON TRUE)
 endif(CHAMELEON_FOUND)
 
