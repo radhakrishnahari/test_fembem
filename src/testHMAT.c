@@ -256,6 +256,7 @@ int testHMAT(void) {
   hmat_delete_cluster_tree(cluster_tree);
   hmat_delete_clustering(clustering);
   if (rhs) MpfFree(rhs) ; rhs=NULL ;
+  if (myCtx) MpfFree(myCtx) ; myCtx=NULL ;
   if (solHMAT) MpfFree(solHMAT) ; solHMAT=NULL ;
   if (solCLA) MpfFree(solCLA) ; solCLA=NULL ;
   hmat_tracing_dump("testHMAT_trace.json");

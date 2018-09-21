@@ -4,6 +4,7 @@
 
 #include "main.h"
 /* ============================================================================================================ */
+// indices are 0 based, bounds included
 void CHAMELEON_build_callback_FEMBEM(int row_min, int row_max, int col_min, int col_max, void *buffer, int ld, void *user_context) {
   ASSERTA(user_context);
 

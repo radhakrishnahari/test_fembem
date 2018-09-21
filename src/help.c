@@ -73,9 +73,9 @@ int printHelp() {
          "     --hmat-val-dump: For blocks above error threshold, dump the faulty block to disk.\n"
          "\n"
          "     Options for CHAMELEON tests\n"
-         "     --chameleon-ngpus: Number of GPUs"
-         "     --chameleon-ncpus: Number of CPUs"
-         "     --chameleon-tile: Tile size"
+         "     --chameleon-ngpus: Number of GPUs\n"
+         "     --chameleon-ncpus: Number of CPUs\n"
+         "     --chameleon-tile: Tile size\n"
          "\n"
          "     -h/--help: Display this help\n\n");
 
