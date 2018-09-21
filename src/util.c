@@ -818,10 +818,6 @@ int SCAB_Init(int* argc, char*** argv) {
       Mpf_printf(MPI_COMM_WORLD,"[HMat] Coarsening of the HMatrix\n");
       settings.coarsening = 1;
     }
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-recompress" ) > 0) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Recompress the HMatrix\n");
-      settings.recompress = 1;
-    }
 
     /* Validate the detection of null rows and columns */
     if (MpfArgHasName( argc, *argv, 1, "--hmat-val-null" ) > 0) {
