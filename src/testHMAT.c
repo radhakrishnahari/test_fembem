@@ -11,7 +11,6 @@ int testHMAT(void) {
   enter_context("testHMAT()");
   int ierr, rank ;
   double temps_initial, temps_final, temps_cpu, eps ;
-  void *solHMAT=NULL;
 
   // String to append to the timer printed when doing asynchronous computation
   char *postfix_async = hmat_get_sync_exec() ? "" : "_submission";
@@ -70,7 +69,7 @@ int testHMAT(void) {
   hmat_assemble_context_t ctx;
   hmat_assemble_context_init(&ctx);
   ctx.progress = &mpf_hmat_settings.progress;
-  ctx.progress->user_data = MPI_COMM_WORLD;
+  ctx.progress->user_data = (void*)MPI_COMM_WORLD;
   ctx.factorization = hmat_factorization_none;
   ctx.lower_symmetric = symMatSolver;
   if (use_simple_assembly) {
@@ -112,7 +111,7 @@ int testHMAT(void) {
       /* Appelle le produit mat.vec : A.rhs -> solHMAT */
       /* ===================================================================================== */
       Mpf_printf(MPI_COMM_WORLD, "\n**** Computing HMAT product...\n") ;
-      solHMAT=(void*)MpfCalloc(nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solHMAT) ;
+      void *solHMAT=(void*)MpfCalloc(nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solHMAT) ;
       temps_initial = getTime ();
 
       if (simplePrec)
@@ -142,6 +141,7 @@ int testHMAT(void) {
       ierr=computeRelativeError(solHMAT, solCLA, &eps) ; CHKERRQ(ierr) ;
 
       Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
+      if (solHMAT) MpfFree(solHMAT) ; solHMAT=NULL ;
       break;
     case _solveHMAT:
       /* ===================================================================================== */
@@ -153,7 +153,7 @@ int testHMAT(void) {
       hmat_factorization_context_t ctx;
       hmat_factorization_context_init(&ctx);
       ctx.progress = &mpf_hmat_settings.progress;
-      ctx.progress->user_data = MPI_COMM_WORLD;
+      ctx.progress->user_data = (void*)MPI_COMM_WORLD;
       ctx.factorization = mpf_hmat_settings.factorization_type;
       hi->factorize_generic(hmatrix, &ctx);
 
@@ -257,7 +257,6 @@ int testHMAT(void) {
   hmat_delete_clustering(clustering);
   if (rhs) MpfFree(rhs) ; rhs=NULL ;
   if (myCtx) MpfFree(myCtx) ; myCtx=NULL ;
-  if (solHMAT) MpfFree(solHMAT) ; solHMAT=NULL ;
   if (solCLA) MpfFree(solCLA) ; solCLA=NULL ;
   hmat_tracing_dump("testHMAT_trace.json");
 

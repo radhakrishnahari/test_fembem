@@ -111,7 +111,7 @@ int testCHAMELEON(void) {
   Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCHAMELEONCreation = %f \n", temps_cpu) ;
 
   /* ===================================================================================== */
-  /* Switch on the various HMAT tests */
+  /* Switch on the various CHAMELEON tests */
   /* ===================================================================================== */
   switch(testedAlgo) {
     case _gemvCHAMELEON:

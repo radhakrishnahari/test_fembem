@@ -711,7 +711,7 @@ int hmat_get_sync_exec(void) {
 }
 /* ================================================================================== */
 static void update_progress(hmat_progress_t * ctx) {
-  MPI_Comm comm = ctx->user_data;
+  MPI_Comm comm = (MPI_Comm)ctx->user_data;
   Mpf_progressBar(comm, ctx->current, ctx->max);
 }
 /* ================================================================================== */
