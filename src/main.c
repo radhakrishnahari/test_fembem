@@ -45,6 +45,14 @@ int main(int argc, char **argv) {
     testedAlgo = _solveCHAMELEON ;
     printf("Testing : solve CHAMELEON.\n") ;
   }
+  if (MpfArgHasName(&argc, argv, 1, "-gemvhlibpro") > 0) {
+    testedAlgo = _gemvHLIBPRO ;
+    printf("Testing : gemv HLIBPRO.\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "-solvehlibpro") > 0) {
+    testedAlgo = _solveHLIBPRO ;
+    printf("Testing : solve HLIBPRO.\n") ;
+  }
   /* Check the test */
   switch(testedAlgo) {
     case _gemvHMAT:
@@ -55,6 +63,9 @@ int main(int argc, char **argv) {
     case _gemvCHAMELEON:
     case _solveCHAMELEON: // Add "--chameleon" in the command line if it is not yet there
       if (!MpfArgHasName(&argc, argv, 0, "--chameleon")) argv[argc++]="--chameleon";
+      break;
+    case _gemvHLIBPRO:
+    case _solveHLIBPRO:
       break;
     case _undefined:
     default:
@@ -68,7 +79,24 @@ int main(int argc, char **argv) {
 
   ierr=SCAB_Init(&argc, &argv) ; CHKERRQ(ierr) ;
 
-  ierr=readFlagsTestHMAT(&argc, &argv) ; CHKERRQ(ierr) ;
+  switch(testedAlgo) {
+    case _gemvHMAT:
+    case _solveHMAT:
+    case _inverseHMAT:
+      ierr=readFlagsTestHMAT(&argc, &argv) ; CHKERRQ(ierr) ;
+      break;
+    case _gemvCHAMELEON:
+    case _solveCHAMELEON:
+      break;
+    case _gemvHLIBPRO:
+    case _solveHLIBPRO:
+      ierr=initHLIBPRO(&argc, &argv) ; CHKERRQ(ierr) ;
+      break;
+    case _undefined:
+    default:
+      SETERRQ(1, "No algorithm selected. Please choose one (use -h/--help for usage).");
+      break;
+  }
 
   /* ------------------------------------------------------------------------- */
   /* ---------------------  DECODAGE DE LA LIGNE D'OPTIONS  -------------------*/
@@ -231,6 +259,10 @@ int main(int argc, char **argv) {
     case _gemvCHAMELEON:
     case _solveCHAMELEON:
       ierr = testCHAMELEON(); CHKERRQ(ierr);
+      break;
+    case _gemvHLIBPRO:
+    case _solveHLIBPRO:
+      ierr = testHLIBPRO(); CHKERRQ(ierr);
       break;
     default:
       SETERRQ(1, "Unknown algorithm=%d", testedAlgo);

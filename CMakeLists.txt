@@ -10,7 +10,7 @@ if(CMAKE_BUILD_TYPE MATCHES "^CMAKE_BUILD_TYPE$")
     set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS "" Release Debug RelWithDebInfo MinSizeRel)
 endif()
 
-project(test_fembem C)
+project(test_fembem C CXX)
 string(TOUPPER ${PROJECT_NAME} PROJECT_NAME_UPPER)
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
 include_directories(${PROJECT_BINARY_DIR};${PROJECT_SOURCE_DIR}/include)
@@ -103,6 +103,15 @@ if(CHAMELEON_FOUND)
 endif(CHAMELEON_FOUND)
 
 # ========================
+# HLIBPRO
+# ========================
+find_package(HLIBPRO)
+if(HLIBPRO_FOUND)
+    set(HAVE_HLIBPRO TRUE)
+    include_directories(${HLIBPRO_INCLUDE_DIRS})
+endif(HLIBPRO_FOUND)
+
+# ========================
 # Warning flags
 # ========================
 include(CheckCCompilerFlag)
@@ -121,7 +130,8 @@ configure_file("${PROJECT_SOURCE_DIR}/CMake/config.h.in" "${CMAKE_CURRENT_BINARY
 # ============================
 file(GLOB_RECURSE TEST_SOURCES RELATIVE ${PROJECT_SOURCE_DIR} src/*.c include/*.h)
 add_executable(test_FEMBEM ${TEST_SOURCES})
-target_link_libraries(test_FEMBEM ${M_LIBRARY};${HMAT_LIBRARIES};${CHAMELEON_LIBRARIES};${MPI_C_LIBRARIES})
+target_link_libraries(test_FEMBEM ${M_LIBRARY};${HLIBPRO_LIBRARIES};${HMAT_LIBRARIES};${CHAMELEON_LIBRARIES};${MPI_C_LIBRARIES})
+set_target_properties(test_FEMBEM PROPERTIES INSTALL_RPATH_USE_LINK_PATH True )
 
 # ========================
 # INSTALL
@@ -150,6 +160,12 @@ if(CHAMELEON_FOUND)
   add_test(NAME FEMsolvenoC_S COMMAND test_FEMBEM --bem -nbpts 1000 -s -solvechameleon --nosym)
   add_test(NAME FEMsolvenoC_Z COMMAND test_FEMBEM --bem -nbpts 900 -z -solvechameleon --nosym)
 endif(CHAMELEON_FOUND)
+if(HLIBPRO_FOUND)
+  add_test(NAME BEMsolveHP_Z COMMAND test_FEMBEM -nbpts 800 -z -solvehlibpro )
+  add_test(NAME BEMgemvHP_D COMMAND test_FEMBEM -nbpts 1000 -d -gemvhlibpro )
+  add_test(NAME FEMsolveHP_C COMMAND test_FEMBEM --fem -nbpts 2500 -z -solvehlibpro )
+  add_test(NAME FEMgemvHP_S COMMAND test_FEMBEM --fem -nbpts 4000 -d -gemvhlibpro )
+endif(HMAT_FOUND)
 
 # ========================
 # FINAL LOG

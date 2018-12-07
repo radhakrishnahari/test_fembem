@@ -172,7 +172,9 @@ enum algo {
   _solveHMAT,
   _inverseHMAT,
   _gemvCHAMELEON,
-  _solveCHAMELEON
+  _solveCHAMELEON,
+  _gemvHLIBPRO,
+  _solveHLIBPRO
 } ;
 
 /*! \brief  Algorithms that we want to test. */
@@ -286,6 +288,12 @@ struct hmat_block_compute_context_t {
     int stratum;
     void* block;
 };
+typedef enum {
+    hmat_factorization_none = -1,
+    hmat_factorization_lu,
+    hmat_factorization_ldlt,
+    hmat_factorization_llt
+} hmat_factorization_t;
 #endif
 /* ============================================================================================================ */
 int computeKernelBEM(double *coord1, double *coord2, int self, Z_type *kernel) ;
@@ -324,5 +332,7 @@ void prepare_hmat(int, int, int, int, int*, int*, int*, int*, void*, hmat_block_
 void advanced_compute_hmat(struct hmat_block_compute_context_t*);
 int readFlagsTestHMAT(int *argc, char ***argv) ;
 int testCHAMELEON(void);
+int testHLIBPRO(void);
+int initHLIBPRO(int* argc, char*** argv) ;
 /* ============================================================================================================ */
 #endif
