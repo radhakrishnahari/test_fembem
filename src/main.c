@@ -228,10 +228,10 @@ int main(int argc, char **argv) {
     Mpf_printf(MPI_COMM_WORLD, "Double Complex\n");
   }
 
-  /* --- Compute and display matrix norms during Hmat tests --- */
+  /* --- Compute and display matrix norms during tests --- */
   if (MpfArgHasName(&argc, argv, 1, "--compute_norm") > 0) {
     computeNorm = 1 ;
-    Mpf_printf(MPI_COMM_WORLD, "Compute and display matrix norms during Hmat tests \n") ;
+    Mpf_printf(MPI_COMM_WORLD, "Compute and display matrix norms during tests \n") ;
   }
 
   /* Setting remaining variables */

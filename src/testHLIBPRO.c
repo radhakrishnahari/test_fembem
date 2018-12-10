@@ -84,7 +84,7 @@ int initHLIBPRO(int* argc, char*** argv) {
   }
 
   if (MpfArgGetInt ( argc, *argv, 1, "--hlibpro-leaf-size", &maxLeafSize))  {
-    Mpf_printf(MPI_COMM_WORLD,"[HMat] Maximum leaf size: %d\n", maxLeafSize);
+    Mpf_printf(MPI_COMM_WORLD,"[HLIBpro] Maximum leaf size: %d\n", maxLeafSize);
   }
   return 0;
 }

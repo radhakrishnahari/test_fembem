@@ -19,6 +19,7 @@ int printHelp() {
          "     -lambda: Wavelength (for oscillatory kernels). Mutually exclusive with -ptsperlambda. Default lambda is set with 10 points per wavelength.\n"
          "     -ptsperlambda: Points per wavelength on the main cylinder (for oscillatory kernels). Default: 10.\n"
          "     --write-mesh: Write a VTK file 'mesh.vtu' of the FEM mesh. Default is OFF.\n"
+         "     --compute_norm: Compute and display matrix norms during Hmat tests. Default: OFF.\n"
          "\n"
          "     BEM tests use a surfacic cylinder with an optionnal cylinder detail, defined with:\n"
          "     -radius: Radius of the cylinder. Default is 2.\n"
@@ -40,19 +41,33 @@ int printHelp() {
          "     --posdef: Symmetric positive definite matrices (requires --sym or --symcont).\n"
          "\n"
          "     Choice of the tested algorithm (no default):\n"
+       #ifdef HAVE_HMAT
          "     -gemvhmat: gemv HMAT.\n"
          "     -solvehmat: solve HMAT.\n"
          "     -inversehmat: inverse HMAT.\n"
+       #else
+         "     HMAT solver support not available.\n"
+       #endif
+       #ifdef HAVE_CHAMELEON
          "     -gemvchameleon: gemv CHAMELEON.\n"
          "     -solvechameleon: solve CHAMELEON.\n"
+       #else
+         "     CHAMELEON solver support not available.\n"
+       #endif
+       #ifdef HAVE_HLIBPRO
+         "     -gemvhlibpro: gemv HLIBPRO.\n"
+         "     -solvehlibpro: solve HLIBPRO.\n"
+       #else
+         "     HLIBPRO solver support not available.\n"
+       #endif
          "\n"
+       #ifdef HAVE_HMAT
          "     Options for HMAT tests\n"
          "     --use_simple_assembly: Using simple assembly routine for HMAT. Default: NO.\n"
          "     --hmat_divider: Value of the Hmat clustering divider (number of children per box). Default: 2.\n"
          "     --use_hmat_shuffle: Using Hmat shuffle clustering. Default: NO.\n"
          "     --hmat_divider_min: Value of the Hmat shuffle clustering minimum divider (minimum number of children per box). Default: 2.\n"
          "     --hmat_divider_max: Value of the Hmat shuffle clustering maximum divider (maximum number of children per box). Default: 4.\n"
-         "     --compute_norm: Compute and display matrix norms during Hmat tests. Default: OFF.\n"
          "     --hmat-eps-assemb: Compression epsilon. Default: 1e-4.\n"
          "     --hmat-eps-recompr: Recompression epsilon. Default: 1e-4.\n"
          "     Compression algorithm: default is ACA+, it can be changed with:\n"
@@ -72,11 +87,29 @@ int printHelp() {
          "     --hmat-val-rerun: For blocks above error threshold, re-run the compression algorithm.\n"
          "     --hmat-val-dump: For blocks above error threshold, dump the faulty block to disk.\n"
          "\n"
+       #endif
+       #ifdef HAVE_CHAMELEON
          "     Options for CHAMELEON tests\n"
          "     --chameleon-ngpus: Number of GPUs\n"
          "     --chameleon-ncpus: Number of CPUs\n"
          "     --chameleon-tile: Tile size\n"
          "\n"
+       #endif
+       #ifdef HAVE_HLIBPRO
+         "     Options for HLIBPRO tests\n"
+         "     --hlibpro-eps-assemb: Compression epsilon. Default: 1e-4.\n"
+         "     --hlibpro-eps-recompr: Recompression epsilon. Default: 1e-4.\n"
+         "     Compression algorithm: default is ACA+, it can be changed with:\n"
+         "     --hlibpro-svd: Using SVD compression.\n"
+         "     --hlibpro-aca-partial: Using ACA with partial pivoting.\n"
+         "     --hlibpro-aca-full: Using ACA with full pivoting.\n"
+         "     Solver: default is LDLt, it can be changed with:\n"
+         "     --hlibpro-lu: Force LU decomposition.\n"
+         "     --hlibpro-llt: Force LLt decomposition (for symmetric matrices).\n"
+         "     --hlibpro-ldlt: Force LDLt decomposition (for symmetric matrices).\n"
+         "     --hlibpro-leaf-size: Maximum leaf size.\n"
+         "\n"
+       #endif
          "     -h/--help: Display this help\n\n");
 
   return 0;
