@@ -130,7 +130,10 @@ configure_file("${PROJECT_SOURCE_DIR}/CMake/config.h.in" "${CMAKE_CURRENT_BINARY
 # ============================
 file(GLOB_RECURSE TEST_SOURCES RELATIVE ${PROJECT_SOURCE_DIR} src/*.c include/*.h)
 add_executable(test_FEMBEM ${TEST_SOURCES})
-target_link_libraries(test_FEMBEM ${M_LIBRARY};${HLIBPRO_LIBRARIES};${HMAT_LIBRARIES};${CHAMELEON_LIBRARIES};${MPI_C_LIBRARIES})
+target_link_libraries(test_FEMBEM ${M_LIBRARY};${HMAT_LIBRARIES};${CHAMELEON_LIBRARIES};${MPI_C_LIBRARIES})
+if(HLIBPRO_FOUND)
+  target_link_libraries(test_FEMBEM ${HLIBPRO_LIBRARIES})
+endif(HLIBPRO_FOUND)
 set_target_properties(test_FEMBEM PROPERTIES INSTALL_RPATH_USE_LINK_PATH True )
 
 # ========================
