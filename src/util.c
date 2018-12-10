@@ -811,8 +811,31 @@ int SCAB_Init(int* argc, char*** argv) {
       mpf_hmat_settings.factorization_type = hmat_factorization_ldlt;
     }
 
-    for(i = HMAT_SIMPLE_PRECISION; i <= HMAT_DOUBLE_COMPLEX; i++)
-      hmat_init_default_interface(&(mpf_hmat_settings.interfaces[i]), i);
+    Logical rt_set=MPF_FALSE;
+    if (MpfArgHasName( argc, *argv, 1, "--hmat-toyrt" ) > 0) {
+#ifdef HMAT_HAVE_TOYRT
+      Mpf_printf(MPI_COMM_WORLD,"[HMat] Use the ToyRT runtime\n");
+      for(i = HMAT_SIMPLE_PRECISION; i <= HMAT_DOUBLE_COMPLEX; i++)
+         hmat_init_toyrt_interface(&mpf_hmat_settings.interfaces[i], i);
+      rt_set=MPF_TRUE;
+#else
+      Mpf_printf(MPI_COMM_WORLD,"[HMat] ToyRT runtime not available\n");
+#endif
+    } else if (MpfArgHasName( argc, *argv, 1, "--hmat-starpu" ) > 0) {
+#ifdef HMAT_HAVE_STARPU
+      Mpf_printf(MPI_COMM_WORLD,"[HMat] Use the starpu runtime\n");
+      for(i = HMAT_SIMPLE_PRECISION; i <= HMAT_DOUBLE_COMPLEX; i++)
+         hmat_init_starpu_interface(&mpf_hmat_settings.interfaces[i], i);
+      rt_set=MPF_TRUE;
+#else
+      Mpf_printf(MPI_COMM_WORLD,"[HMat] Starpu runtime not available\n");
+#endif
+    }
+    if (MpfArgHasName( argc, *argv, 1, "--hmat-seq" ) > 0 || !rt_set) {
+      Mpf_printf(MPI_COMM_WORLD,"[HMat] Use the sequential runtime\n");
+      for(i = HMAT_SIMPLE_PRECISION; i <= HMAT_DOUBLE_COMPLEX; i++)
+         hmat_init_default_interface(&(mpf_hmat_settings.interfaces[i]), i);
+    }
 
     if (MpfArgHasName( argc, *argv, 1, "--hmat-coarsening" ) > 0) {
       Mpf_printf(MPI_COMM_WORLD,"[HMat] Coarsening of the HMatrix\n");

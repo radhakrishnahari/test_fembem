@@ -86,6 +86,10 @@ int printHelp() {
          "     --hmat-dump-trace: Dump trace at the end of the algorithms (depends on the runtime).\n"
          "     --hmat-val-rerun: For blocks above error threshold, re-run the compression algorithm.\n"
          "     --hmat-val-dump: For blocks above error threshold, dump the faulty block to disk.\n"
+         "     Runtime: default (and only choice with hmat-oss) is sequential. With hmat, it can be changed with:\n"
+         "     --hmat-toyrt: Use the ToyRT runtime.\n"
+         "     --hmat-starpu: Use the StarPU runtime.\n"
+         "     --hmat-seq: Use the sequential runtime.\n"
          "\n"
        #endif
        #ifdef HAVE_CHAMELEON
