@@ -112,6 +112,7 @@ int printHelp() {
          "     --hlibpro-llt: Force LLt decomposition (for symmetric matrices).\n"
          "     --hlibpro-ldlt: Force LDLt decomposition (for symmetric matrices).\n"
          "     --hlibpro-leaf-size: Maximum leaf size.\n"
+         "     --hlibpro-ncpus: Number of CPUs (default is OMP_NUM_THREADS if it is set, 12 otherwise)\n"
          "\n"
        #endif
          "     -h/--help: Display this help\n\n");

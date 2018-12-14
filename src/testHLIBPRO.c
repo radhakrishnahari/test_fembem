@@ -17,9 +17,10 @@ static double recompressionEpsilon=1e-4;
 static hlib_lrapx_t compressionMethod=HLIB_LRAPX_ACAPLUS;
 static int maxLeafSize=100;
 static  hmat_factorization_t factorization_type=hmat_factorization_ldlt;
+static int nbCPUs=12;
 /* ============================================================================================================ */
 static void ckernelHLIBpro ( const size_t n, const int *rowidx, const size_t m, const int *colidx,
-                            hlib_complex_t *matrix, void *user_context ) {
+                             hlib_complex_t *matrix, void *user_context ) {
   size_t  rowi, colj;
   for ( colj = 0; colj < m; colj++ ) {
     const int idx1 = colidx[colj];
@@ -86,6 +87,15 @@ int initHLIBPRO(int* argc, char*** argv) {
   if (MpfArgGetInt ( argc, *argv, 1, "--hlibpro-leaf-size", &maxLeafSize))  {
     Mpf_printf(MPI_COMM_WORLD,"[HLIBpro] Maximum leaf size: %d\n", maxLeafSize);
   }
+
+  /* Number of CPUs for the HLIBpro solver: OMP_NUM_THREADS (or 12 if it is not set)
+   */
+  char *s_num;
+  if ( ((s_num=getenv("OMP_NUM_THREADS")) != NULL) && (atoi(s_num) != 0) )
+    nbCPUs=atoi(s_num) ;
+  MpfArgGetInt( argc, *argv, 1, "--hlibpro-ncpus", &nbCPUs);
+  Mpf_printf(MPI_COMM_WORLD, "[HLIBpro] Using lib HLIBpro with %d cores.\n", nbCPUs);
+
   return 0;
 }
 /* ============================================================================================================ */
@@ -134,7 +144,7 @@ int testHLIBPRO(void) {
 
   hlib_init( & info ); CHECK_INFO;
   hlib_set_verbosity( 2 );
-  hlib_set_nthreads( 1 );
+  hlib_set_nthreads( nbCPUs );
 
   Mpf_printf(MPI_COMM_WORLD, "HLIBpro: building cluster tree\n" );
 
