@@ -15,6 +15,24 @@ int testHMAT(void) {
   // String to append to the timer printed when doing asynchronous computation
   char *postfix_async = hmat_get_sync_exec() ? "" : "_submission";
 
+  int sSize;
+  switch(stype){
+    case SIMPLE_PRECISION:
+      sSize = sizeof(S_type);
+      break;
+    case SIMPLE_COMPLEX:
+      sSize = sizeof(C_type);
+      break;
+    case DOUBLE_PRECISION:
+      sSize = sizeof(D_type);
+      break;
+    case DOUBLE_COMPLEX:
+      sSize = sizeof(Z_type);
+      break;
+    default:
+      break;
+  }
+
   ierr = MPI_Comm_rank(MPI_COMM_WORLD, &rank); CHKERRQ(ierr);
 
   /* ===================================================================================== */
@@ -83,7 +101,7 @@ int testHMAT(void) {
   hi->assemble_generic(hmatrix, &ctx);
   temps_final = getTime ();
   temps_cpu = temps_final - temps_initial ;
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuHMATCreation%s = %f \n", postfix_async, temps_cpu) ;
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCreation%s = %f \n", postfix_async, temps_cpu) ;
 
   /* Compute & display some informations (synchronous) */
   if (computeNorm) {
@@ -91,12 +109,13 @@ int testHMAT(void) {
     Mpf_printf(MPI_COMM_WORLD, "Norm: %.16g\n", hi->norm(hmatrix));
     temps_final = getTime ();
     temps_cpu = temps_final - temps_initial ;
-    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuHMATNorm = %f \n", temps_cpu) ;
+    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuNorm = %f \n", temps_cpu) ;
   }
   if (computeNorm || hmat_get_sync_exec()) {
     hmat_info_t info;
     hi->get_info(hmatrix, &info);
     Mpf_printf(MPI_COMM_WORLD, "Compressed size: %ld\n", info.compressed_size);
+    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> AssembledSizeMb = %f \n", (double)info.compressed_size*sSize/1024./1024.) ;
     Mpf_printf(MPI_COMM_WORLD, "Uncompressed size: %ld\n", info.uncompressed_size);
     Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)info.compressed_size/info.uncompressed_size);
   }
@@ -159,7 +178,7 @@ int testHMAT(void) {
 
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
-      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuFactoHMAT%s = %f \n", postfix_async, temps_cpu) ;
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuFacto%s = %f \n", postfix_async, temps_cpu) ;
 
       /* Compute & display some informations (synchronous) */
       if (computeNorm) {
@@ -167,12 +186,13 @@ int testHMAT(void) {
         Mpf_printf(MPI_COMM_WORLD, "Norm (factorized): %.16g\n", hi->norm(hmatrix));
         temps_final = getTime ();
         temps_cpu = temps_final - temps_initial ;
-        Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuHMATNormFacto = %f \n", temps_cpu) ;
+        Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuNormFacto = %f \n", temps_cpu) ;
       }
       if (computeNorm || hmat_get_sync_exec()) {
         hmat_info_t info;
         hi->get_info(hmatrix, &info);
         Mpf_printf(MPI_COMM_WORLD, "Compressed size: %ld\n", info.compressed_size);
+        Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FactorizedSizeMb = %f \n", (double)info.compressed_size*sSize/1024./1024.) ;
         Mpf_printf(MPI_COMM_WORLD, "Uncompressed size: %ld\n", info.uncompressed_size);
         Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)info.compressed_size/info.uncompressed_size);
       }
@@ -193,7 +213,7 @@ int testHMAT(void) {
 
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
-      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolveHMAT%s = %f \n", postfix_async, temps_cpu) ;
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolve%s = %f \n", postfix_async, temps_cpu) ;
 
       /* ===================================================================================== */
       /* Compare the two vectors solCLA and rhs */
@@ -214,7 +234,7 @@ int testHMAT(void) {
 
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
-      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuInversionHMAT%s = %f \n", postfix_async, temps_cpu) ;
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuInversion%s = %f \n", postfix_async, temps_cpu) ;
 
       /* ===================================================================================== */
       /* Compute the gemv : A-1.solCLA -> solCLA */
@@ -235,7 +255,7 @@ int testHMAT(void) {
 
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
-      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuGEMVHMAT%s = %f \n", postfix_async, temps_cpu) ;
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuGEMV%s = %f \n", postfix_async, temps_cpu) ;
 
       /* ===================================================================================== */
       /* Compare the two vectors solCLA and rhs */

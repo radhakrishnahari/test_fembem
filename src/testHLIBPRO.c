@@ -162,7 +162,7 @@ int testHLIBPRO(void) {
 
   temps_final = getTime ();
   temps_cpu = temps_final - temps_initial ;
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuHLIBproMatrixCreation = %f \n", temps_cpu) ;
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCreation = %f \n", temps_cpu) ;
 
   /* Compute & display some informations */
   if (computeNorm) {
@@ -170,13 +170,14 @@ int testHLIBPRO(void) {
     Mpf_printf(MPI_COMM_WORLD, "Norm: %.16g\n", hlib_matrix_norm_frobenius( hmatrix, & info ));CHECK_INFO;
     temps_final = getTime ();
     temps_cpu = temps_final - temps_initial ;
-    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuHMATNorm = %f \n", temps_cpu) ;
-    size_t bytesize = hlib_matrix_bytesize( hmatrix, & info ); CHECK_INFO;
-    size_t fullsize = (size_t) nbPts*nbPts*sSize/(symMatSolver?2.:1.);
-    Mpf_printf(MPI_COMM_WORLD, "Compressed size: %ld\n", bytesize/sSize);
-    Mpf_printf(MPI_COMM_WORLD, "Uncompressed size: %ld\n", fullsize/sSize);
-    Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)bytesize/fullsize);
+    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuNorm = %f \n", temps_cpu) ;
   }
+  size_t bytesize = hlib_matrix_bytesize( hmatrix, & info ); CHECK_INFO;
+  size_t fullsize = (size_t) nbPts*nbPts*sSize/(symMatSolver?2.:1.);
+  Mpf_printf(MPI_COMM_WORLD, "Compressed size: %ld\n", bytesize/sSize);
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> AssembledSizeMb = %f \n", (double)bytesize/1024./1024.) ;
+  Mpf_printf(MPI_COMM_WORLD, "Uncompressed size: %ld\n", fullsize/sSize);
+  Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)bytesize/fullsize);
 
   /* Create two vectors for HLIBpro */
   hlib_vector_t vec_in = stype==DOUBLE_COMPLEX ? hlib_vector_cbuild( nbPts, & info ) : hlib_vector_build( nbPts, & info ); CHECK_INFO;
@@ -257,7 +258,7 @@ int testHLIBPRO(void) {
 
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
-      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuFactoHLIBpro = %f \n", temps_cpu) ;
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuFacto = %f \n", temps_cpu) ;
 
       /* Compute & display some informations */
       if (computeNorm) {
@@ -265,13 +266,14 @@ int testHLIBPRO(void) {
         Mpf_printf(MPI_COMM_WORLD, "Norm: %.16g\n", hlib_matrix_norm_frobenius( hmatrix, & info ));CHECK_INFO;
         temps_final = getTime ();
         temps_cpu = temps_final - temps_initial ;
-        Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuHLIBproNormFacto = %f \n", temps_cpu) ;
-        size_t bytesize = hlib_matrix_bytesize( hmatrix, & info ); CHECK_INFO;
-        size_t fullsize = (size_t) nbPts*nbPts*sSize/(symMatSolver?2.:1.);
-        Mpf_printf(MPI_COMM_WORLD, "Compressed size: %ld\n", bytesize/sSize);
-        Mpf_printf(MPI_COMM_WORLD, "Uncompressed size: %ld\n", fullsize/sSize);
-        Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)bytesize/fullsize);
+        Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuNormFacto = %f \n", temps_cpu) ;
       }
+      size_t bytesize = hlib_matrix_bytesize( hmatrix, & info ); CHECK_INFO;
+      size_t fullsize = (size_t) nbPts*nbPts*sSize/(symMatSolver?2.:1.);
+      Mpf_printf(MPI_COMM_WORLD, "Compressed size: %ld\n", bytesize/sSize);
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FactorizedSizeMb = %f \n", (double)bytesize/1024./1024.) ;
+      Mpf_printf(MPI_COMM_WORLD, "Uncompressed size: %ld\n", fullsize/sSize);
+      Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)bytesize/fullsize);
 
       /* ===================================================================================== */
       /* Solve the system : A-1.solCLA -> solCLA */
@@ -299,7 +301,7 @@ int testHLIBPRO(void) {
 
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
-      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolveHLIBpro = %f \n", temps_cpu) ;
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolve = %f \n", temps_cpu) ;
 
       /* ===================================================================================== */
       /* Compare the two vectors solCLA and rhs */

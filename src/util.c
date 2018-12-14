@@ -707,7 +707,7 @@ void doubleToSimple(void *data, int n) {
 #ifdef HAVE_HMAT
 /* ================================================================================== */
 int hmat_get_sync_exec(void) {
-  return 0;
+  return 1;
 }
 /* ================================================================================== */
 static void update_progress(hmat_progress_t * ctx) {
