@@ -158,7 +158,7 @@ int testCHAMELEON(void) {
       Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuGEMVCHAMELEON = %f \n", temps_cpu) ;
 
       ierr = CHAMELEON_Desc_Destroy (&descX); CHKERRQ(ierr);
-      void* solCHAM=(void*)MpfCalloc(nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCHAM) ;
+      void* solCHAM=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCHAM) ;
       ierr = CHAMELEON_Tile_to_Lapack(descY, solCHAM, nbPts); CHKERRQ(ierr);
       ierr = CHAMELEON_Desc_Destroy (&descY); CHKERRQ(ierr);
       ierr = MPI_Bcast(solCHAM, nbRHS*nbPts, Mpf_mpitype[stype], 0, MPI_COMM_WORLD ); CHKERRQ(ierr);

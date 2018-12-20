@@ -509,6 +509,35 @@ int Z_sortAndCompact(ZnonZero *mat, int *size) {
   return 0 ;
 }
 /* ================================================================================== */
+/*! \brief Sort the array mat, remove the zeros and sum the elements placed at the same position
+
+  For double complex only (Z) with size_t indices
+\param mat the sparse matrix to sort
+\param size the size (modified on output)
+\return 0 for success
+*/
+int Z_sortAndCompactL(ZnonZero *mat, size_t *size) {
+  ssize_t ie, il ;
+
+  /* Trie le tableau */
+  qsort(mat, *size, sizeof(ZnonZero), compare_ZnonZero_Line) ;
+
+  /* somme les valeurs situees a la meme position et enleve les zeros */
+  ie=-1 ; /* ie = position d'ecriture */
+  for (il=0 ; il<*size ; il++) /* il = position de lecture */
+    if (mat[il].v.r || mat[il].v.i) {
+      if (ie>=0 && compare_ZnonZero_Line( &(mat[ie]), &(mat[il]) ) == 0) { /* s'ils sont a la meme position, on somme */
+        mat[ie].v.r += mat[il].v.r ;
+        mat[ie].v.i += mat[il].v.i ;
+      } else { /* sinon, on garde l'element 'il' en le recopiant dans une nouvelle case */
+        ie ++ ;
+        if (il>ie) mat[ie] = mat[il] ;
+      }
+    }
+  *size=ie+1 ;
+  return 0 ;
+}
+/* ================================================================================== */
 /*! \brief compares two SnonZeros by lines
 
 \param pt1 pointer on the first SnonZero

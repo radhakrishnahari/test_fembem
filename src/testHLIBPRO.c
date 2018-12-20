@@ -150,7 +150,7 @@ int testHLIBPRO(void) {
 
   double *points = testedModel==_bem ? createCylinder() : createPipe();
   // HLIBpro demands an array of pointers for the vertices
-  double**vertices = (double**) MpfCalloc( nbPts, sizeof(double*) ); CHKPTRQ(vertices);
+  double**vertices = (double**) MpfCalloc( (size_t)nbPts, sizeof(double*) ); CHKPTRQ(vertices);
   for ( i = 0; i < nbPts; i++ )
     vertices[i] = &points[3*i];
   hlib_coord_t coord = hlib_coord_import( (size_t)nbPts, 3, vertices, NULL, & info ); CHECK_INFO;
@@ -204,7 +204,7 @@ int testHLIBPRO(void) {
       /* ===================================================================================== */
 
       Mpf_printf(MPI_COMM_WORLD, "\n**** Computing HLIBpro product...\n") ;
-      void *solHLIBpro=(void*)MpfCalloc(nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solHLIBpro) ;
+      void *solHLIBpro=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solHLIBpro) ;
       temps_initial = getTime ();
 
       for (i=0 ; i<nbRHS ; i++) {
@@ -320,6 +320,7 @@ int testHLIBPRO(void) {
       ierr=computeRelativeError(solCLA, rhs, &eps) ; CHKERRQ(ierr) ;
 
       Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
+
       break;
     default:
       break;

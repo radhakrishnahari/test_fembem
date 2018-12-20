@@ -130,7 +130,7 @@ int testHMAT(void) {
       /* Appelle le produit mat.vec : A.rhs -> solHMAT */
       /* ===================================================================================== */
       Mpf_printf(MPI_COMM_WORLD, "\n**** Computing HMAT product...\n") ;
-      void *solHMAT=(void*)MpfCalloc(nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solHMAT) ;
+      void *solHMAT=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solHMAT) ;
       temps_initial = getTime ();
 
       if (simplePrec)
@@ -245,7 +245,7 @@ int testHMAT(void) {
       if (simplePrec)
         doubleToSimple(solCLA, nbPts*nbRHS*(complexALGO?2:1));
 
-      void *solCLA2=(void*)MpfCalloc(nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCLA) ;
+      void *solCLA2=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCLA) ;
       memcpy(solCLA2, solCLA, nbPts*nbRHS*(complexALGO ? sizeof(Z_type) : sizeof(D_type)));
       ierr = hi->gemv('N', Mpf_pone[stype], hmatrix, solCLA2, Mpf_zero[stype], solCLA, nbRHS);
       if (solCLA2) MpfFree(solCLA2) ; solCLA2=NULL ;

@@ -358,6 +358,7 @@ int S_sortAndCompact(SnonZero *mat, int *size);
 int sortAndCompact(DnonZero *mat, int *size);
 int C_sortAndCompact(CnonZero *mat, int *size);
 int Z_sortAndCompact(ZnonZero *mat, int *size);
+int Z_sortAndCompactL(ZnonZero *mat, size_t *size);
 int compare_SnonZero_Line(const void *pt1, const void *pt2);
 int compare_DnonZero_Line(const void *pt1, const void *pt2);
 int compare_CnonZero_Line(const void *pt1, const void *pt2);

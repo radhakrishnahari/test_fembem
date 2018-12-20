@@ -25,7 +25,7 @@ int prepareTEST(void) {
 
   /* Cree le second membre du produit mat-vec */
   Mpf_printf(MPI_COMM_WORLD, "Computing RHS...\n") ;
-  rhs=(void*)MpfCalloc(nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ;  CHKPTRQ(rhs) ;
+  rhs=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ;  CHKPTRQ(rhs) ;
   ierr = computeRhs() ; CHKERRQ(ierr) ;
   if (verboseTest) {
     ierr = displayArray("rhs", rhs, nbPts, nbRHS) ; CHKERRQ(ierr) ;

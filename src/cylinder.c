@@ -118,7 +118,7 @@ int computeCoordCylinderDetail(int i, double *coord) {
 }
 /* ============================================================================================================ */
 double* createCylinder(void) {
-  double* result = (double*) MpfCalloc(3 * nbPts, sizeof(double));
+  double* result = (double*) MpfCalloc((size_t)3 * nbPts, sizeof(double));
   int i, ierr;
   for (i = 0; i < nbPts; i++) {
     ierr=computeCoordCylinder(i, &(result[3*i]) ) ; CHKERRA(ierr) ;

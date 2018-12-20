@@ -73,7 +73,7 @@ int produitClassique(void **sol, MPI_Comm myComm) {
   int ierr;
   double temps_initial, temps_final, temps_cpu;
 
-  void *solCLA=(void*)MpfCalloc(nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCLA) ;
+  void *solCLA=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCLA) ;
 
   if (0) // piece of code to test the relative norms of FEM and BEM parts in the output of the product
     if (testedModel==_fembem) {

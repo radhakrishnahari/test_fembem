@@ -163,7 +163,8 @@ prepare_hmat(int row_start,
   /* precompute and store the coordinates of the points (rows and columns)
      and tag BEM rows and columns as non-null
   */
-  int i, j, col, row, ierr, pos;
+  int i, j, col, row, ierr;
+  size_t pos;
   bdata->row_points=(double(*)[3])MpfCalloc(row_count, 3*sizeof(double)); CHKPTRA(bdata->row_points);
   for (i = 0; i < row_count; ++i) {
     row = bdata->row_hmat2client ? bdata->row_hmat2client[i + bdata->row_start] : i + bdata->row_start;
@@ -328,7 +329,7 @@ void computeDenseBlockFEMBEM_Cprec(int *LigInf, int *LigSup, int *ColInf, int *C
   char *zbloc ;
   ASSERTA(context);
 
-  zbloc=(char*)MpfCalloc((*tailleS)*(*___Sup - *___Inf), sizeof(double)*(complexALGO?2:1)); CHKPTRA(zbloc) ;
+  zbloc=(char*)MpfCalloc((size_t)(*tailleS)*(*___Sup - *___Inf), sizeof(double)*(complexALGO?2:1)); CHKPTRA(zbloc) ;
 
   /* Appelle la routine en double precision */
   computeDenseBlockFEMBEM( LigInf, LigSup, ColInf, ColSup ,

@@ -236,7 +236,7 @@ _EXTERN_TEST_FEMBEM_ int divider_max
 
 /*! \brief number of elements in z_matComp_FEM[]
    */
-_EXTERN_TEST_FEMBEM_ int nnz_FEM
+_EXTERN_TEST_FEMBEM_ size_t nnz_FEM
 #ifdef ___TEST_FEMBEM___
 =0
 #endif
@@ -244,7 +244,7 @@ _EXTERN_TEST_FEMBEM_ int nnz_FEM
 
 /*! \brief  allocated size of z_matComp_FEM[]
    */
-_EXTERN_TEST_FEMBEM_ int nbEl_FEM
+_EXTERN_TEST_FEMBEM_ size_t nbEl_FEM
 #ifdef ___TEST_FEMBEM___
 =0
 #endif
@@ -260,7 +260,7 @@ _EXTERN_TEST_FEMBEM_ ZnonZero*z_matComp_FEM
 
 /*! \brief  beginning of each line in z_matComp_FEM[]
    */
-_EXTERN_TEST_FEMBEM_ int *ptr_ordered_FEM
+_EXTERN_TEST_FEMBEM_ size_t *ptr_ordered_FEM
 #ifdef ___TEST_FEMBEM___
 =NULL
 #endif
