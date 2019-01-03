@@ -40,7 +40,7 @@ int readFlagsTestHMAT(int *argc, char ***argv) {
 }
 
 /* Simple assembly function, as needed by hmat */
-void interactionKernel(void* data, int i, int j, void* result) {
+void interactionKernel(void* user_context, int i, int j, void* result) {
   int ierr;
   double coord_i[3], coord_j[3];
   Z_type Aij=Mpf_z_zero, Bij=Mpf_z_zero ;
@@ -143,6 +143,8 @@ prepare_hmat(int row_start,
   // silent unused variables warning
   (void)row_client2hmat;
   ASSERTA(user_context);
+  contextTestFEMBEM *myCtx = (contextTestFEMBEM *)user_context;
+
   info->user_data = MpfCalloc(1, sizeof(block_data_t));
   block_data_t* bdata = (block_data_t*) info->user_data;
 
@@ -168,30 +170,34 @@ prepare_hmat(int row_start,
   bdata->row_points=(double(*)[3])MpfCalloc(row_count, 3*sizeof(double)); CHKPTRA(bdata->row_points);
   for (i = 0; i < row_count; ++i) {
     row = bdata->row_hmat2client ? bdata->row_hmat2client[i + bdata->row_start] : i + bdata->row_start;
-    if (row < nbPtsBEM) {
-      ierr=computeCoordCylinder(row, (double*)&(bdata->row_points[i])); CHKERRA(ierr);
+    int row_g = row + myCtx->rowOffset;
+    if (row_g < nbPtsBEM) {
+      ierr=computeCoordCylinder(row_g, (double*)&(bdata->row_points[i])); CHKERRA(ierr);
       bdata->dof_row_used[i]=1; // tag this row as non-null
     }
   }
   bdata->col_points=(double(*)[3])MpfCalloc(col_count, 3*sizeof(double)); CHKPTRA(bdata->col_points);
   for (j = 0; j < col_count; ++j) {
     col = bdata->col_hmat2client ? bdata->col_hmat2client[j + bdata->col_start] : j + bdata->col_start;
-    if (col < nbPtsBEM) {
-      ierr=computeCoordCylinder(col, (double*)&(bdata->col_points[j])); CHKERRA(ierr);
+    int col_g = col + myCtx->colOffset;
+    if (col_g < nbPtsBEM) {
+      ierr=computeCoordCylinder(col_g, (double*)&(bdata->col_points[j])); CHKERRA(ierr);
       bdata->dof_col_used[j]=1; // tag this column as non-null
     }
   }
 
   /* Identify non-null rows and columns in the FEM matrix */
-  if (testedModel == _fembem || testedModel == _fem)
+  if (testedModel == _fembem || testedModel == _fem) {
+    ASSERTA(z_matComp_FEM);
     for (i = 0; i < row_count; ++i) {
       // row index: 'i+row_start' in h-numbering, 'row' in client numbering
       row = bdata->row_hmat2client ? bdata->row_hmat2client[i + row_start] : i + row_start;
+      int row_g = row + myCtx->rowOffset;
       // Line 'row' begins at position ptr_ordered_FEM[row] and ends before ptr_ordered_FEM[row+1]
-      for (pos = ptr_ordered_FEM[row]; pos < ptr_ordered_FEM[row+1]; ++pos) {
-        ASSERTA(z_matComp_FEM[pos].i == row);
+      for (pos = ptr_ordered_FEM[row_g]; pos < ptr_ordered_FEM[row_g+1]; ++pos) {
+        ASSERTA(z_matComp_FEM[pos].i == row_g);
         // column index: 'j+col_start' in h-numbering, 'col' in client numbering
-        col = z_matComp_FEM[pos].j ;
+        col = z_matComp_FEM[pos].j - myCtx->colOffset;
         j = (col_client2hmat ? col_client2hmat[col] : col) - col_start;
         if (j >= 0 && j < col_count) {
           // we have a non zero element in this block at position (i,j)
@@ -200,6 +206,7 @@ prepare_hmat(int row_start,
         }
       }
     }
+  }
 
   info->is_guaranteed_null_col = is_guaranteed_null_col;
   info->is_guaranteed_null_row = is_guaranteed_null_row;
@@ -225,23 +232,27 @@ advanced_compute_hmat(struct hmat_block_compute_context_t *b) {
   double (*col_point)[3];
 
   ASSERTA(bdata->user_context);
+  contextTestFEMBEM *myCtx = (contextTestFEMBEM *)bdata->user_context;
+
   col_point=&(bdata->col_points[b->col_start]);
   for (j = 0; j < b->col_count; ++j, col_point++) {
     int col = bdata->col_hmat2client ? bdata->col_hmat2client[j + b->col_start + bdata->col_start] : j + b->col_start + bdata->col_start;
+    int col_g = col + myCtx->colOffset;
 
     row_point=&(bdata->row_points[b->row_start]);
     for (i = 0; i < b->row_count; ++i, dValues+=step, row_point++) {
       int row = bdata->row_hmat2client ? bdata->row_hmat2client[i + b->row_start + bdata->row_start] : i + b->row_start + bdata->row_start;
+      int row_g = row + myCtx->rowOffset;
       Z_type Aij=Mpf_z_zero, Bij=Mpf_z_zero ;
 
       // BEM part
-      if (row < nbPtsBEM && col < nbPtsBEM) {
+      if (row_g < nbPtsBEM && col_g < nbPtsBEM) {
         ierr=computeKernelBEM((double*)row_point, (double*)col_point, row==col, &Aij); CHKERRA(ierr);
       }
 
       // FEM part
       if (testedModel == _fembem || testedModel == _fem) {
-        ierr=computeKernelFEM(row, col, &Bij); CHKERRA(ierr);
+        ierr=computeKernelFEM(row_g, col_g, &Bij); CHKERRA(ierr);
         Aij.r += Bij.r;
         Aij.i += Bij.i;
       }

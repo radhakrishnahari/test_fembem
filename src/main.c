@@ -190,7 +190,7 @@ int main(int argc, char **argv) {
   if (MpfArgHasName(&argc, argv, 1, "--nosym") > 0) {
     symMatSolver = 0 ;
     symMatContent = 0 ;
-    Mpf_printf(MPI_COMM_WORLD, "Testing: Non-Symmetric matrices and solvers (HMAT only).\n") ;
+    Mpf_printf(MPI_COMM_WORLD, "Testing: Non-Symmetric matrices and solvers.\n") ;
   }
   if (MpfArgHasName(&argc, argv, 1, "--symcont") > 0) {
     symMatSolver = 0 ;

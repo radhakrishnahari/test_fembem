@@ -120,6 +120,7 @@ int computeCoordCylinderDetail(int i, double *coord) {
 double* createCylinder(void) {
   double* result = (double*) MpfCalloc((size_t)3 * nbPts, sizeof(double));
   int i, ierr;
+#pragma omp parallel for private(ierr) schedule(dynamic,10000)
   for (i = 0; i < nbPts; i++) {
     ierr=computeCoordCylinder(i, &(result[3*i]) ) ; CHKERRA(ierr) ;
   }

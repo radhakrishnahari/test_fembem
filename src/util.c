@@ -395,6 +395,35 @@ int MpfArgGetInt( int  *Argc, char **argv, int rflag, const char *name, int  *va
   return 1;
 }
 /* ================================================================================== */
+/*! \brief Get the value (string) of a named parameter.
+
+\param Argc pointer to argument count
+\param argv argument vector
+\param rflag if true, remove the argument and its value from argv
+\param name name to find
+\param val pointer to buffer to hold value (will be set only if found).
+\return 1 on success
+*/
+int MpfArgGetString( int *Argc, char **argv, int rflag, const char *name, char **val ) {
+  int idx;
+
+  idx = MpfArgFindName( *Argc, argv, name );
+  if (idx < 0) return 0;
+
+  if (idx + 1 >= *Argc) {
+    SETERRA(1,"Missing value for argument \"%s\".", name );
+    return 0;
+  }
+
+  *val = (char *)strdup(argv[idx+1]);
+  if (MPF_OPT_RFLAG && rflag) {
+    argv[idx]   = 0;
+    argv[idx+1] = 0;
+    MpfArgSqueeze( Argc, argv );
+  }
+  return 1;
+}
+/* ================================================================================== */
 /*! \brief Sort the array mat, remove the zeros and sum the elements placed at the same position
 
   For simple precision only (S)
@@ -954,6 +983,15 @@ int SCAB_Init(int* argc, char*** argv) {
 #else
     SETERRQ(1, "CHAMELEON solver not available");
 #endif
+  }
+
+  /* Option to set environment variable on the command line
+     '--putenv toto=titi' will set the variable environment 'toto' to the value 'titi' through a call to putenv().
+     This option can appear several time, hence the 'while'. */
+  char *variable;
+  while (MpfArgGetString( argc, *argv, 1, "--putenv" , &variable  )) {
+    Mpf_printf(MPI_COMM_WORLD,"Setting environment variable: %s \n", variable) ;
+    ierr=putenv(variable); CHKERRQ(ierr);
   }
 
   return 0;

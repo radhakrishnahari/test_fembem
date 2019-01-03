@@ -106,6 +106,7 @@ int computeCoordPipe(int i, double *coord) {
 double* createPipe(void) {
   double* result = (double*) MpfCalloc(3 * nbPts, sizeof(double));
   int i, ierr;
+#pragma omp parallel for private(ierr) schedule(dynamic,10000)
   for (i = 0; i < nbPts; i++) {
     ierr=computeCoordPipe(i, &(result[3*i]) ) ; CHKERRA(ierr) ;
   }
@@ -268,7 +269,7 @@ int createFemMatrix() {
 /* ============================================================================================================ */
 int computeKernelFEM(int i, int j, Z_type *kernel) {
   ZnonZero z_cle={i, j, {0.,0.}};
-
+  ASSERTA(z_matComp_FEM);
   // Line 'i' begins at position ptr_ordered_FEM[i] and has size ptr_ordered_FEM[i+1]-ptr_ordered_FEM[i]
   ZnonZero *z_res = (ZnonZero*)bsearch(&z_cle, z_matComp_FEM+ptr_ordered_FEM[i], ptr_ordered_FEM[i+1]-ptr_ordered_FEM[i], sizeof(ZnonZero), compare_ZnonZero_Line);
 
@@ -351,18 +352,24 @@ void computeSparseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColS
   int row, col;
   size_t pos;
   ASSERTA(context);
+  contextTestFEMBEM* myCtx = (contextTestFEMBEM*)context;
 
   ASSERTA(*___Inf == 0);
   ASSERTA(*___Sup == 1);
 
+  // Shift the block index into the global index
+  int LigInf_g = *LigInf + myCtx->rowOffset;
+  int LigSup_g = *LigSup + myCtx->rowOffset;
+  int ColInf_g = *ColInf + myCtx->colOffset;
+  int ColSup_g = *ColSup + myCtx->colOffset;
   // FEM part
   if (testedModel == _fembem || testedModel == _fem) {
 
     /* Count the number of non zero values to copy and reallocate the target sparse matrix */
-    for (row=*LigInf-1 ; row<=*LigSup-1 ; row++)
+    for (row=LigInf_g-1 ; row<=LigSup_g-1 ; row++)
       // Line 'row' begins at position ptr_ordered_FEM[row] and ends before ptr_ordered_FEM[row+1]
       for (pos = ptr_ordered_FEM[row]; pos < ptr_ordered_FEM[row+1]; ++pos)
-        if (z_matComp_FEM[pos].j >= *ColInf-1 && z_matComp_FEM[pos].j <= *ColSup-1)
+        if (z_matComp_FEM[pos].j >= ColInf_g-1 && z_matComp_FEM[pos].j <= ColSup_g-1)
           nnzTemp++;
 
     if (nnzTemp) {
@@ -376,16 +383,16 @@ void computeSparseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColS
       nnz[0] += nnzTemp;
 
       /* Copy the new values and convert the coordinates to local indices */
-      for (row=*LigInf-1 ; row<=*LigSup-1 ; row++)
+      for (row=LigInf_g-1 ; row<=LigSup_g-1 ; row++)
         // Line 'row' begins at position ptr_ordered_FEM[row] and ends before ptr_ordered_FEM[row+1]
         for (pos = ptr_ordered_FEM[row]; pos < ptr_ordered_FEM[row+1]; ++pos) {
           ASSERTA(z_matComp_FEM[pos].i == row);
           // column index
           col = z_matComp_FEM[pos].j ;
-          if (col >= *ColInf-1 && col <= *ColSup-1) {
+          if (col >= ColInf_g-1 && col <= ColSup_g-1) {
             // we have a non zero element in this block at position i,j
-            int i = row - (*LigInf-1) + (*iloc - 1);
-            int j = col - (*ColInf-1) + (*jloc - 1);
+            int i = row - (LigInf_g-1) + (*iloc - 1);
+            int j = col - (ColInf_g-1) + (*jloc - 1);
             switch (stype) {
               case SIMPLE_PRECISION:
                 s_matComp->i=i;
@@ -415,18 +422,18 @@ void computeSparseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColS
               default:
                 break;
             } /* switch (stype) ... */
-          } /* if (col >= *ColInf-1 ... */
+          } /* if (col >= ColInf_g-1 ... */
         } /* for (pos = ptr_ordered_FEM[row]; ... */
     }
   }
 
   // BEM part
-  if (*LigInf-1 < nbPtsBEM && *ColInf-1 < nbPtsBEM) {
+  if (LigInf_g-1 < nbPtsBEM && ColInf_g-1 < nbPtsBEM) {
 
     /* Count the number of non zero values in the BEM part reallocate the target sparse matrix */
     nnzTemp=0;
-    for (row=*LigInf-1 ; row<=*LigSup-1 && row<nbPtsBEM; row++)
-      for (col=*ColInf-1 ; col<=*ColSup-1 && col<nbPtsBEM; col++)
+    for (row=LigInf_g-1 ; row<=LigSup_g-1 && row<nbPtsBEM; row++)
+      for (col=ColInf_g-1 ; col<=ColSup_g-1 && col<nbPtsBEM; col++)
         nnzTemp++;
 
     if (nnzTemp>0) {
@@ -441,16 +448,16 @@ void computeSparseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColS
 
       double coord_i[3], coord_j[3];
       int ierr;
-      for (row=*LigInf-1 ; row<=*LigSup-1 && row<nbPtsBEM; row++) {
+      for (row=LigInf_g-1 ; row<=LigSup_g-1 && row<nbPtsBEM; row++) {
         ierr=computeCoordCylinder(row, &(coord_i[0])); CHKERRA(ierr);
-        for (col=*ColInf-1 ; col<=*ColSup-1 && col<nbPtsBEM; col++) {
+        for (col=ColInf_g-1 ; col<=ColSup_g-1 && col<nbPtsBEM; col++) {
           Z_type Aij=Mpf_z_zero;
           ierr=computeCoordCylinder(col, &(coord_j[0])); CHKERRA(ierr);
           ierr=computeKernelBEM(&(coord_i[0]), &(coord_j[0]), row==col, &Aij); CHKERRA(ierr);
 
           // we have a non zero element in this block at position i,j
-          int i = row - (*LigInf-1) + (*iloc - 1);
-          int j = col - (*ColInf-1) + (*jloc - 1);
+          int i = row - (LigInf_g-1) + (*iloc - 1);
+          int j = col - (ColInf_g-1) + (*jloc - 1);
           switch (stype) {
             case SIMPLE_PRECISION:
               s_matComp->i=i;
@@ -504,7 +511,7 @@ void computeSparseBlockFEMBEM ( int *LigInf, int *LigSup, int *ColInf, int *ColS
       break;
   } /* switch (stype) ... */
 
-  ASSERTA(*nnz <= (*LigSup-*LigInf+1)*(*ColSup-*ColInf+1));
+  ASSERTA(*nnz <= (LigSup_g-LigInf_g+1)*(ColSup_g-ColInf_g+1));
 
   return;
 }

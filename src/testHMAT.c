@@ -120,6 +120,12 @@ int testHMAT(void) {
     Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)info.compressed_size/info.uncompressed_size);
   }
 
+  /* Release the FEM matrix (can be quite large) */
+  if (z_matComp_FEM) MpfFree(z_matComp_FEM); z_matComp_FEM=NULL;
+  if (ptr_ordered_FEM) MpfFree(ptr_ordered_FEM); ptr_ordered_FEM=NULL;
+  nnz_FEM=0;
+  nbEl_FEM=0;
+
   /* ===================================================================================== */
   /* Switch on the various HMAT tests */
   /* ===================================================================================== */

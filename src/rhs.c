@@ -58,7 +58,7 @@ void computeDenseBlockData (int *LigInf, int *LigSup, int *ColInf, int *ColSup, 
   for (ic = ColInf[0]-1; ic < ColSup[0] ; ic++) {
     for (il = LigInf[0]-1; il < LigSup[0] ; il++) {
       inxBloc = tailleL__*(ic-ColInf[0]+1)  + il-LigInf[0]+1  + iloc_____ + jloc_____ * tailleL__ ;
-      inxGlob = ic * nbPts + il;
+      inxGlob = (ic + myCtx->colOffset) * nbPts + (il  + myCtx->rowOffset);
 
       switch (stype) {
         case SIMPLE_PRECISION:
