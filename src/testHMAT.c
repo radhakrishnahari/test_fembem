@@ -12,6 +12,11 @@ int testHMAT(void) {
   int ierr, rank ;
   double temps_initial, temps_final, temps_cpu, eps ;
 
+  hmat_settings_t settings;
+  hmat_get_parameters(&settings);
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAssemblyAccuracy = %f \n", settings.assemblyEpsilon) ;
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HRecompressionAccuracy = %f \n", settings.recompressionEpsilon) ;
+
   // String to append to the timer printed when doing asynchronous computation
   char *postfix_async = hmat_get_sync_exec() ? "" : "_submission";
 
@@ -50,6 +55,11 @@ int testHMAT(void) {
 
   /* We use the hmat interface initialized in MPF (default is starpu, --hmat-seq or --hmat-toyrt to change it) */
   hmat_interface_t *hi = &mpf_hmat_settings.interfaces[stype];
+
+  if(mpf_hmat_settings.factorization_type == hmat_factorization_none)
+    // hmat_factorization_none mean the user did not chose a factorization so we
+    // must choose one for him
+    mpf_hmat_settings.factorization_type = hmat_factorization_ldlt;
 
   /* Check the coherency between the factorization chosen in MPF (with --hmat-lu/llt/ldlt)
      and the symmetry of the matrix (chosen with --sym/--nosym/--symcont) */

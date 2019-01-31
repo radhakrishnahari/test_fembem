@@ -105,6 +105,9 @@ int testHLIBPRO(void) {
   int ierr, rank, sSize ;
   double temps_initial, temps_final, temps_cpu, eps ;
 
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAssemblyAccuracy = %f \n", assemblyEpsilon) ;
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAssemblyRecompression = %f \n", recompressionEpsilon) ;
+
   switch(stype){
     case SIMPLE_PRECISION:
     case SIMPLE_COMPLEX:
@@ -320,7 +323,6 @@ int testHLIBPRO(void) {
       ierr=computeRelativeError(solCLA, rhs, &eps) ; CHKERRQ(ierr) ;
 
       Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
-
       break;
     default:
       break;
