@@ -18,6 +18,19 @@ int readFlagsTestHMAT(int *argc, char ***argv) {
     ASSERTQ(divider>1);
   }
 
+  /* Flag to compute the residual norm after the Hmat solve */
+  if (MpfArgHasName(argc, *argv, 1, "--hmat_residual")) {
+    hmat_residual=1;
+    Mpf_printf(MPI_COMM_WORLD, "Computing the residual norm after the Hmat solve\n") ;
+  }
+
+  /* Flag to use Hmat iterative refinement */
+  if (MpfArgHasName(argc, *argv, 1, "--hmat_refine")) {
+    hmat_refine=1;
+    Mpf_printf(MPI_COMM_WORLD, "Using Hmat iterative refinement\n") ;
+    hmat_residual=1; // Iterative refinement needs the residual computation
+  }
+
   /* Flag to use Hmat shuffle clustering */
   if (MpfArgHasName(argc, *argv, 1, "--use_hmat_shuffle")) {
     use_hmat_shuffle=1;

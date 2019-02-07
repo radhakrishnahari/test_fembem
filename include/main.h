@@ -204,6 +204,25 @@ _EXTERN_TEST_FEMBEM_ int divider
 #endif
   ;
 
+/*! \brief  Flag to compute the residual norm after the Hmat solve (default is 0).
+
+  It can be changed with --hmat_residual (read in readFlagsTestHMAT() in hmat.c)
+*/
+_EXTERN_TEST_FEMBEM_ int hmat_residual
+#ifdef ___TEST_FEMBEM___
+=0
+#endif
+  ;
+
+/*! \brief  Flag to use Hmat iterative refinement (default is 0).
+
+  It can be changed with --hmat_refine (read in readFlagsTestHMAT() in hmat.c)
+*/
+_EXTERN_TEST_FEMBEM_ int hmat_refine
+#ifdef ___TEST_FEMBEM___
+=0
+#endif
+  ;
 /*! \brief  Flag to use Hmat shuffle clustering (default is 0).
 
   It can be changed with --use_hmat_shuffle (read in readFlagsTestHMAT() in hmat.c)

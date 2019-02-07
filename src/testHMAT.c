@@ -14,29 +14,11 @@ int testHMAT(void) {
 
   hmat_settings_t settings;
   hmat_get_parameters(&settings);
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAssemblyAccuracy = %f \n", settings.assemblyEpsilon) ;
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HRecompressionAccuracy = %f \n", settings.recompressionEpsilon) ;
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAssemblyAccuracy = %.4e \n", settings.assemblyEpsilon) ;
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HRecompressionAccuracy = %.4e \n", settings.recompressionEpsilon) ;
 
   // String to append to the timer printed when doing asynchronous computation
   char *postfix_async = hmat_get_sync_exec() ? "" : "_submission";
-
-  int sSize;
-  switch(stype){
-    case SIMPLE_PRECISION:
-      sSize = sizeof(S_type);
-      break;
-    case SIMPLE_COMPLEX:
-      sSize = sizeof(C_type);
-      break;
-    case DOUBLE_PRECISION:
-      sSize = sizeof(D_type);
-      break;
-    case DOUBLE_COMPLEX:
-      sSize = sizeof(Z_type);
-      break;
-    default:
-      break;
-  }
 
   ierr = MPI_Comm_rank(MPI_COMM_WORLD, &rank); CHKERRQ(ierr);
 
@@ -125,7 +107,7 @@ int testHMAT(void) {
     hmat_info_t info;
     hi->get_info(hmatrix, &info);
     Mpf_printf(MPI_COMM_WORLD, "Compressed size: %ld\n", info.compressed_size);
-    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> AssembledSizeMb = %f \n", (double)info.compressed_size*sSize/1024./1024.) ;
+    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> AssembledSizeMb = %f \n", (double)info.compressed_size*Mpf_stype_size[stype]/1024./1024.) ;
     Mpf_printf(MPI_COMM_WORLD, "Uncompressed size: %ld\n", info.uncompressed_size);
     Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)info.compressed_size/info.uncompressed_size);
   }
@@ -178,7 +160,27 @@ int testHMAT(void) {
       Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
       if (solHMAT) MpfFree(solHMAT) ; solHMAT=NULL ;
       break;
+
     case _solveHMAT:
+      Mpf_printf(MPI_COMM_WORLD, "\n") ;
+
+      hmat_matrix_t* hmatrix_orig = NULL;
+      void *solCLA_orig = NULL;
+      void *solCLA_sum = NULL;
+      double normRes, normOrig, temps_refine=-getTime();
+      int nbIter = 0;
+      if (hmat_residual) {
+        hmatrix_orig = hi->copy(hmatrix); // ideally, we do a copy with lower accuracy for factorisation
+        /* Vector to duplicate solCLA */
+        solCLA_orig=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCLA_orig) ;
+        /* Norm of the originaal RHS */
+        ierr = computeVecNorm(solCLA, &normOrig); CHKERRQ(ierr);
+      }
+      if (hmat_refine) {
+        /* Vector to accumulate solCLA */
+        solCLA_sum=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCLA_sum) ;
+      }
+
       /* ===================================================================================== */
       /* Factorize the H-matrix */
       /* ===================================================================================== */
@@ -196,6 +198,8 @@ int testHMAT(void) {
       temps_cpu = (temps_final - temps_initial) ;
       Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuFacto%s = %f \n", postfix_async, temps_cpu) ;
 
+      temps_refine -= temps_cpu; // We do not count facto in the iterative refinement timer
+
       /* Compute & display some informations (synchronous) */
       if (computeNorm) {
         temps_initial = getTime ();
@@ -208,7 +212,7 @@ int testHMAT(void) {
         hmat_info_t info;
         hi->get_info(hmatrix, &info);
         Mpf_printf(MPI_COMM_WORLD, "Compressed size: %ld\n", info.compressed_size);
-        Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FactorizedSizeMb = %f \n", (double)info.compressed_size*sSize/1024./1024.) ;
+        Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FactorizedSizeMb = %f \n", (double)info.compressed_size*Mpf_stype_size[stype]/1024./1024.) ;
         Mpf_printf(MPI_COMM_WORLD, "Uncompressed size: %ld\n", info.uncompressed_size);
         Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)info.compressed_size/info.uncompressed_size);
       }
@@ -216,7 +220,15 @@ int testHMAT(void) {
       /* ===================================================================================== */
       /* Solve the system : A-1.solCLA -> solCLA */
       /* ===================================================================================== */
-      Mpf_printf(MPI_COMM_WORLD, "\n**** Solve HMAT...\n") ;
+      Mpf_printf(MPI_COMM_WORLD, "\n**** Solve HMATs%...\n", hmat_refine ? " with Iterative Refinement" : "") ;
+
+_refineLoop: // Iterative Refinement loop
+      nbIter++ ;
+      if (hmat_residual) {
+        /* Duplicate the RHS solCLA into solCLA_orig */
+        memcpy(solCLA_orig, solCLA, (size_t)nbPts*nbRHS*(complexALGO ? sizeof(Z_type) : sizeof(D_type)));
+      }
+
       temps_initial = getTime ();
 
       if (simplePrec)
@@ -230,6 +242,60 @@ int testHMAT(void) {
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
       Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolve%s = %f \n", postfix_async, temps_cpu) ;
+
+      /* ===================================================================================== */
+      /* Compute the residual solCLA_orig-A_orig.solCLA */
+      /* ===================================================================================== */
+      if (hmat_residual) {
+        temps_initial = getTime ();
+        if (simplePrec) {
+          doubleToSimple(solCLA, nbPts*nbRHS*(complexALGO?2:1));
+          doubleToSimple(solCLA_orig, nbPts*nbRHS*(complexALGO?2:1));
+        }
+        ierr = hi->gemv('N', Mpf_mone[stype], hmatrix_orig, solCLA, Mpf_pone[stype], solCLA_orig, nbRHS);
+        if (simplePrec) {
+          simpleToDouble(solCLA, nbPts*nbRHS*(complexALGO?2:1));
+          simpleToDouble(solCLA_orig, nbPts*nbRHS*(complexALGO?2:1));
+        }
+        temps_final = getTime ();
+        temps_cpu = (temps_final - temps_initial) ;
+        Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuGEMV%s = %f \n", postfix_async, temps_cpu) ;
+        ierr = computeVecNorm(solCLA_orig, &normRes); CHKERRQ(ierr);
+        Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Residual_%d = %.4e \n", nbIter, normRes/normOrig);
+        // Test if convergence is achieved or if iteration number is too large
+        if (normRes/normOrig < settings.assemblyEpsilon/10 || nbIter > 20) {
+          Mpf_printf(MPI_COMM_WORLD, "\n") ;
+          Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> NbIterRefinement = %d \n", nbIter);
+          hmat_refine=0;
+        }
+      }
+      if (solCLA_sum) {
+        /* Compute the updated solution solCLA_sum += solCLA */
+        if (rank==0) {
+          if (complexALGO)
+            cblas_zaxpy(nbPts*nbRHS, (void*)&Mpf_z_pone, solCLA, 1, solCLA_sum, 1) ;
+          else
+            cblas_daxpy(nbPts*nbRHS, Mpf_d_pone, solCLA, 1, solCLA_sum, 1) ;
+        }
+        ierr=computeRelativeError(solCLA_sum, rhs, &eps) ; CHKERRQ(ierr) ;
+        Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error_%d = %.4e \n", nbIter, eps);
+      }
+      if (hmat_refine) {
+        /* Copy the updated RHS of the system solCLA_orig into solCLA */
+        memcpy(solCLA, solCLA_orig, (size_t)nbPts*nbRHS*(complexALGO ? sizeof(Z_type) : sizeof(D_type)));
+        goto _refineLoop;
+      }
+
+      if (hmatrix_orig) hi->destroy(hmatrix_orig);
+      hmatrix_orig=NULL;
+      if (solCLA_orig) MpfFree(solCLA_orig) ; solCLA_orig=NULL ;
+      if (solCLA_sum) { // If solCLA_sum has been allocated, I use it as a replacement for solCLA
+        MpfFree(solCLA) ;
+        solCLA=solCLA_sum ;
+        temps_refine += getTime();
+        Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuRefinement%s = %f \n", postfix_async, temps_refine) ;
+
+      }
 
       /* ===================================================================================== */
       /* Compare the two vectors solCLA and rhs */

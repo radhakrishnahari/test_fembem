@@ -105,8 +105,8 @@ int testHLIBPRO(void) {
   int ierr, rank, sSize ;
   double temps_initial, temps_final, temps_cpu, eps ;
 
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAssemblyAccuracy = %f \n", assemblyEpsilon) ;
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAssemblyRecompression = %f \n", recompressionEpsilon) ;
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAssemblyAccuracy = %.4e \n", assemblyEpsilon) ;
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAssemblyRecompression = %.4e \n", recompressionEpsilon) ;
 
   switch(stype){
     case SIMPLE_PRECISION:
@@ -114,7 +114,7 @@ int testHLIBPRO(void) {
       SETERRQ(1, "Simple precision accuracy unavailable in hlibpro");
       break;
     default:
-      sSize = stype==DOUBLE_COMPLEX ? sizeof(Z_type) : sizeof(D_type) ;
+      sSize = Mpf_stype_size[stype];
       break;
   }
 

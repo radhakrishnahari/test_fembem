@@ -228,6 +228,40 @@ _EXTERN_TEST_FEMBEM_ MpfConst Mpf_zero
 ={&Mpf_s_zero, &Mpf_d_zero, &Mpf_c_zero, &Mpf_z_zero}
  #endif
  ;
+/* ================================================================================== */
+/* -1 in Floating point */
+/*! \brief -1 in simple real precision. */
+_EXTERN_TEST_FEMBEM_ S_type Mpf_s_mone
+#ifdef   ___TEST_FEMBEM___
+=-1.
+#endif
+;
+/*! \brief -1 in double real precision. */
+_EXTERN_TEST_FEMBEM_ D_type Mpf_d_mone
+#ifdef   ___TEST_FEMBEM___
+=-1.
+#endif
+;
+/*! \brief -1 in simple complex precision. */
+_EXTERN_TEST_FEMBEM_ C_type Mpf_c_mone
+#ifdef   ___TEST_FEMBEM___
+={-1., 0.}
+#endif
+;
+/*! \brief -1 in double complex precision. */
+_EXTERN_TEST_FEMBEM_ Z_type Mpf_z_mone
+#ifdef   ___TEST_FEMBEM___
+={-1., 0.}
+#endif
+;
+/*! \brief -1 in all precisions. */
+_EXTERN_TEST_FEMBEM_ MpfConst Mpf_mone
+#ifdef   ___TEST_FEMBEM___
+={&Mpf_s_mone, &Mpf_d_mone, &Mpf_c_mone, &Mpf_z_mone}
+#endif
+;
+
+/* ================================================================================== */
 /*! \brief 0 in integer type. */
 _EXTERN_TEST_FEMBEM_ int Mpf_i_zero
 #ifdef   ___TEST_FEMBEM___
@@ -242,6 +276,12 @@ _EXTERN_TEST_FEMBEM_ int Mpf_i_one
 ;
 
 /* ================================================================================== */
+/*! \brief Size (in bytes) of the different scalar types. */
+_EXTERN_TEST_FEMBEM_ size_t Mpf_stype_size[nbScalarType]
+#ifdef   ___TEST_FEMBEM___
+={sizeof(S_type), sizeof(D_type), sizeof(C_type), sizeof(Z_type)}
+#endif
+;
 /*! \brief Size (in bytes) of the different non-zero scalar types. */
 _EXTERN_TEST_FEMBEM_ size_t Mpf_nonzerostype_size[nbScalarType]
 #ifdef   ___TEST_FEMBEM___
@@ -373,3 +413,7 @@ void doubleToSimple(void *data, int n) ;
 int hmat_get_sync_exec(void) ;
 int SCAB_Init(int* argc, char*** argv) ;
 int SCAB_Exit(int* argc, char** argv) ;
+void cblas_zaxpy(const int N, const void *alpha, const void *X,
+                 const int incX, void *Y, const int incY);
+void cblas_daxpy(const int N, const double alpha, const double *X,
+                 const int incX, double *Y, const int incY);

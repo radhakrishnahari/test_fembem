@@ -80,6 +80,8 @@ int printHelp() {
          "     --hmat-ldlt: Force LDLt decomposition (for symmetric matrices).\n"
          "     --hmat-coarsening: Coarsening of the HMatrix.\n"
          "     --hmat-recompress: Recompress the HMatrix.\n"
+         "     --hmat_residual: Compute the residual norm.\n"
+         "     --hmat_refine: Use iterative refinement.\n"
          "     --hmat-val-null: Validate the detection of null rows and columns.\n"
          "     --hmat-val: Validate the rk-matrices after compression.\n"
          "     --hmat-val-threshold: Error threshold for the compression validation.\n"
