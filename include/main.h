@@ -1,5 +1,8 @@
 #ifndef __MAIN_H_INCLUDE
 #define __MAIN_H_INCLUDE 1
+
+#include "config.h"
+
 /* ================================================================================= */
 /*! \brief  Flag allowing unique global data declaration
 

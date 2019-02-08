@@ -408,12 +408,8 @@ Time time_interval(Time t1, Time t2);
 Time add_times(Time t1, Time t2);
 double time_in_s(Time t);
 double time_interval_in_seconds(Time t1, Time t2);
-void simpleToDouble(void *data, int n) ;
-void doubleToSimple(void *data, int n) ;
+void simpleToDouble(void *data, size_t n) ;
+void doubleToSimple(void *data, size_t n) ;
 int hmat_get_sync_exec(void) ;
 int SCAB_Init(int* argc, char*** argv) ;
 int SCAB_Exit(int* argc, char** argv) ;
-void cblas_zaxpy(const int N, const void *alpha, const void *X,
-                 const int incX, void *Y, const int incY);
-void cblas_daxpy(const int N, const double alpha, const double *X,
-                 const int incX, double *Y, const int incY);

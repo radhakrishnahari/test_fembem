@@ -1,7 +1,3 @@
-#if defined(HAVE_CONFIG_H)
-#include <config.h>
-#endif
-
 #include "main.h"
 
 /*! \brief Realise le produit matrice-vecteur classique, parallele, pour les interactions BEM

@@ -1,7 +1,3 @@
-#if defined(HAVE_CONFIG_H)
-#include <config.h>
-#endif
-
 #include "main.h"
 /* ============================================================================================================ */
 // indices are 0 based, bounds included
@@ -117,7 +113,7 @@ int testCHAMELEON(void) {
     case _gemvCHAMELEON:
 
       if (simplePrec)
-        doubleToSimple(rhs, nbPts*nbRHS*(complexALGO?2:1));
+        doubleToSimple(rhs, (size_t)nbPts*nbRHS*(complexALGO?2:1));
 
       // CHAMELEON descriptor containing rhs
       CHAM_desc_t *descX;
@@ -163,7 +159,7 @@ int testCHAMELEON(void) {
       ierr = CHAMELEON_Desc_Destroy (&descY); CHKERRQ(ierr);
       ierr = MPI_Bcast(solCHAM, nbRHS*nbPts, Mpf_mpitype[stype], 0, MPI_COMM_WORLD ); CHKERRQ(ierr);
       if (simplePrec)
-        simpleToDouble(solCHAM, nbPts*nbRHS*(complexALGO?2:1));
+        simpleToDouble(solCHAM, (size_t)nbPts*nbRHS*(complexALGO?2:1));
 
       /* Compare the two vectors solCLA and solCHAM */
       Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
@@ -192,7 +188,7 @@ int testCHAMELEON(void) {
                                 nbPts, nbRHS, 0, 0,
                                 nbPts, nbRHS, 1, np ); CHKERRQ(ierr);
       if (simplePrec)
-        doubleToSimple(solCLA, nbPts*nbRHS*(complexALGO?2:1));
+        doubleToSimple(solCLA, (size_t)nbPts*nbRHS*(complexALGO?2:1));
       ierr = CHAMELEON_Lapack_to_Tile(solCLA, nbPts, descB); CHKERRQ(ierr);
 
       /* Solve the system A-1.solCLA -> solCLA */
@@ -211,7 +207,7 @@ int testCHAMELEON(void) {
       ierr = CHAMELEON_Tile_to_Lapack(descB, solCLA, nbPts); CHKERRQ(ierr);
       ierr = MPI_Bcast(solCLA, nbRHS*nbPts, Mpf_mpitype[stype], 0, MPI_COMM_WORLD ); CHKERRQ(ierr);
       if (simplePrec)
-        simpleToDouble(solCLA, nbPts*nbRHS*(complexALGO?2:1));
+        simpleToDouble(solCLA, (size_t)nbPts*nbRHS*(complexALGO?2:1));
 
       ierr = CHAMELEON_Desc_Destroy (&descB); CHKERRQ(ierr);
 

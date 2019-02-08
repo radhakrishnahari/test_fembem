@@ -1,7 +1,3 @@
-#if defined(HAVE_CONFIG_H)
-#include <config.h>
-#endif
-
 #include "main.h"
 
 /*! \brief Logical to redirect error and warning messages toward stdout (used in SYS/SRC/error.c) */
@@ -732,8 +728,8 @@ double time_interval_in_seconds(Time t1, Time t2) {
 }
 /* ================================================================================== */
 /* Convertit de simple vers double precision. Attention : Le tableau 'data' doit etre suffisamment grand */
-void simpleToDouble(void *data, int n) {
-  int i ;
+void simpleToDouble(void *data, size_t n) {
+  ssize_t i ;
   double *dest ;
   float tmp, *src ;
 
@@ -749,8 +745,8 @@ void simpleToDouble(void *data, int n) {
 }
 /* ================================================================================== */
 /* Convertit de double vers simple precision. */
-void doubleToSimple(void *data, int n) {
-  int i ;
+void doubleToSimple(void *data, size_t n) {
+  size_t i ;
   double tmp, *src =(double*)data ;
   float *dest =(float*)data  ;
 

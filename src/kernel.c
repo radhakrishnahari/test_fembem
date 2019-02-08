@@ -1,7 +1,3 @@
-#if defined(HAVE_CONFIG_H)
-#include <config.h>
-#endif
-
 #include "main.h"
 extern double meshStep;
 int computeKernelBEM(double *coord1, double *coord2, int self, Z_type *kernel) {

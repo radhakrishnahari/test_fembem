@@ -1,7 +1,3 @@
-#if defined(HAVE_CONFIG_H)
-#include <config.h>
-#endif
-
 #include "main.h"
 
 /*! \brief Runs the test of H-matrices : gemv, solve
@@ -11,6 +7,7 @@ int testHMAT(void) {
   enter_context("testHMAT()");
   int ierr, rank ;
   double temps_initial, temps_final, temps_cpu, eps ;
+  size_t vectorSize = (size_t)nbPts*nbRHS*(complexALGO?2:1);
 
   hmat_settings_t settings;
   hmat_get_parameters(&settings);
@@ -128,17 +125,17 @@ int testHMAT(void) {
       /* Appelle le produit mat.vec : A.rhs -> solHMAT */
       /* ===================================================================================== */
       Mpf_printf(MPI_COMM_WORLD, "\n**** Computing HMAT product...\n") ;
-      void *solHMAT=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solHMAT) ;
+      void *solHMAT=(void*)MpfCalloc(vectorSize, sizeof(D_type)) ; CHKPTRQ(solHMAT) ;
       temps_initial = getTime ();
 
       if (simplePrec)
-        doubleToSimple(rhs, nbPts*nbRHS*(complexALGO?2:1));
+        doubleToSimple(rhs, vectorSize);
 
       ierr = hi->gemv('N', Mpf_pone[stype], hmatrix, rhs, Mpf_zero[stype], solHMAT, nbRHS);
 
       if (simplePrec) {
-        simpleToDouble(solHMAT, nbPts*nbRHS*(complexALGO?2:1));
-        simpleToDouble(rhs, nbPts*nbRHS*(complexALGO?2:1));
+        simpleToDouble(solHMAT, vectorSize);
+        simpleToDouble(rhs, vectorSize);
       }
 
       if (rank) {
@@ -172,13 +169,13 @@ int testHMAT(void) {
       if (hmat_residual) {
         hmatrix_orig = hi->copy(hmatrix); // ideally, we do a copy with lower accuracy for factorisation
         /* Vector to duplicate solCLA */
-        solCLA_orig=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCLA_orig) ;
+        solCLA_orig=(void*)MpfCalloc(vectorSize, sizeof(D_type)) ; CHKPTRQ(solCLA_orig) ;
         /* Norm of the originaal RHS */
         ierr = computeVecNorm(solCLA, &normOrig); CHKERRQ(ierr);
       }
       if (hmat_refine) {
         /* Vector to accumulate solCLA */
-        solCLA_sum=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCLA_sum) ;
+        solCLA_sum=(void*)MpfCalloc(vectorSize, sizeof(D_type)) ; CHKPTRQ(solCLA_sum) ;
       }
 
       /* ===================================================================================== */
@@ -226,18 +223,18 @@ _refineLoop: // Iterative Refinement loop
       nbIter++ ;
       if (hmat_residual) {
         /* Duplicate the RHS solCLA into solCLA_orig */
-        memcpy(solCLA_orig, solCLA, (size_t)nbPts*nbRHS*(complexALGO ? sizeof(Z_type) : sizeof(D_type)));
+        memcpy(solCLA_orig, solCLA, vectorSize*sizeof(D_type));
       }
 
       temps_initial = getTime ();
 
       if (simplePrec)
-        doubleToSimple(solCLA, nbPts*nbRHS*(complexALGO?2:1));
+        doubleToSimple(solCLA, vectorSize);
 
       ierr = hi->solve_systems(hmatrix, solCLA, nbRHS);
 
       if (simplePrec)
-        simpleToDouble(solCLA, nbPts*nbRHS*(complexALGO?2:1));
+        simpleToDouble(solCLA, vectorSize);
 
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
@@ -249,13 +246,13 @@ _refineLoop: // Iterative Refinement loop
       if (hmat_residual) {
         temps_initial = getTime ();
         if (simplePrec) {
-          doubleToSimple(solCLA, nbPts*nbRHS*(complexALGO?2:1));
-          doubleToSimple(solCLA_orig, nbPts*nbRHS*(complexALGO?2:1));
+          doubleToSimple(solCLA, vectorSize);
+          doubleToSimple(solCLA_orig, vectorSize);
         }
         ierr = hi->gemv('N', Mpf_mone[stype], hmatrix_orig, solCLA, Mpf_pone[stype], solCLA_orig, nbRHS);
         if (simplePrec) {
-          simpleToDouble(solCLA, nbPts*nbRHS*(complexALGO?2:1));
-          simpleToDouble(solCLA_orig, nbPts*nbRHS*(complexALGO?2:1));
+          simpleToDouble(solCLA, vectorSize);
+          simpleToDouble(solCLA_orig, vectorSize);
         }
         temps_final = getTime ();
         temps_cpu = (temps_final - temps_initial) ;
@@ -272,17 +269,16 @@ _refineLoop: // Iterative Refinement loop
       if (solCLA_sum) {
         /* Compute the updated solution solCLA_sum += solCLA */
         if (rank==0) {
-          if (complexALGO)
-            cblas_zaxpy(nbPts*nbRHS, (void*)&Mpf_z_pone, solCLA, 1, solCLA_sum, 1) ;
-          else
-            cblas_daxpy(nbPts*nbRHS, Mpf_d_pone, solCLA, 1, solCLA_sum, 1) ;
+          size_t k;
+          for (k=0 ; k<vectorSize ; k++)
+            ((double*)solCLA_sum)[k] += ((double*)solCLA)[k];
         }
         ierr=computeRelativeError(solCLA_sum, rhs, &eps) ; CHKERRQ(ierr) ;
         Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error_%d = %.4e \n", nbIter, eps);
       }
       if (hmat_refine) {
         /* Copy the updated RHS of the system solCLA_orig into solCLA */
-        memcpy(solCLA, solCLA_orig, (size_t)nbPts*nbRHS*(complexALGO ? sizeof(Z_type) : sizeof(D_type)));
+        memcpy(solCLA, solCLA_orig, vectorSize*sizeof(D_type));
         goto _refineLoop;
       }
 
@@ -325,15 +321,15 @@ _refineLoop: // Iterative Refinement loop
       temps_initial = getTime ();
 
       if (simplePrec)
-        doubleToSimple(solCLA, nbPts*nbRHS*(complexALGO?2:1));
+        doubleToSimple(solCLA, vectorSize);
 
-      void *solCLA2=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCLA) ;
-      memcpy(solCLA2, solCLA, nbPts*nbRHS*(complexALGO ? sizeof(Z_type) : sizeof(D_type)));
+      void *solCLA2=(void*)MpfCalloc(vectorSize, sizeof(D_type)) ; CHKPTRQ(solCLA) ;
+      memcpy(solCLA2, solCLA, vectorSize*sizeof(D_type));
       ierr = hi->gemv('N', Mpf_pone[stype], hmatrix, solCLA2, Mpf_zero[stype], solCLA, nbRHS);
       if (solCLA2) MpfFree(solCLA2) ; solCLA2=NULL ;
 
       if (simplePrec)
-        simpleToDouble(solCLA, nbPts*nbRHS*(complexALGO?2:1));
+        simpleToDouble(solCLA, vectorSize);
 
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
