@@ -768,13 +768,6 @@ static void update_progress(hmat_progress_t * ctx) {
   MPI_Comm comm = (MPI_Comm)ctx->user_data;
   Mpf_progressBar(comm, ctx->current, ctx->max);
 }
-/* ================================================================================== */
-static void print_params(hmat_settings_t * s) {
-  int rank = 0;
-  MPI_Comm_rank(MPI_COMM_WORLD, &rank);
-  if(rank == 0)
-    hmat_print_parameters(s);
-}
 #endif
 /* ================================================================================== */
 static int MPI_MUST_DIE=0 ;
@@ -925,7 +918,6 @@ int SCAB_Init(int* argc, char*** argv) {
     }
 
     hmat_set_parameters(&settings);
-    print_params(&settings);
 
     for(i = HMAT_SIMPLE_PRECISION; i <= HMAT_DOUBLE_COMPLEX; i++) {
       if (!mpf_hmat_settings.interfaces[i].init) {

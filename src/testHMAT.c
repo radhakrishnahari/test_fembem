@@ -217,7 +217,7 @@ int testHMAT(void) {
       /* ===================================================================================== */
       /* Solve the system : A-1.solCLA -> solCLA */
       /* ===================================================================================== */
-      Mpf_printf(MPI_COMM_WORLD, "\n**** Solve HMATs%...\n", hmat_refine ? " with Iterative Refinement" : "") ;
+      Mpf_printf(MPI_COMM_WORLD, "\n**** Solve HMAT%s...\n", hmat_refine ? " with Iterative Refinement" : "") ;
 
 _refineLoop: // Iterative Refinement loop
       nbIter++ ;
