@@ -880,6 +880,13 @@ int SCAB_Init(int* argc, char*** argv) {
       mpf_hmat_settings.engine = mpf_hmat_seq;
     }
 
+#ifdef HMAT_PARALLEL
+    mpf_hmat_settings.l0size = -1;
+    if(MpfArgGetInt ( argc, *argv, 1, "--hmat-l0", &mpf_hmat_settings.l0size))
+      Mpf_printf(MPI_COMM_WORLD,"[HMat] Maximum number of parallel leaves: %d\n",
+                 mpf_hmat_settings.l0size);
+#endif
+
     if (MpfArgHasName( argc, *argv, 1, "--hmat-coarsening" ) > 0) {
       Mpf_printf(MPI_COMM_WORLD,"[HMat] Coarsening of the HMatrix\n");
       settings.coarsening = 1;

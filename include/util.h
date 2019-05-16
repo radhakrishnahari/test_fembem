@@ -305,6 +305,7 @@ struct mpf_hmat_settings_t {
   enum mpf_hmat_engine engine;
   hmat_factorization_t factorization_type;
   hmat_progress_t progress;
+  int l0size;
 };
 _EXTERN_TEST_FEMBEM_ struct mpf_hmat_settings_t mpf_hmat_settings;
 #endif

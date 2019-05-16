@@ -72,6 +72,13 @@ int testHMAT(void) {
   //  hmat_admissibility_t *admissibilityCondition = hmat_create_admissibility_standard(3.0);
   hmat_matrix_t* hmatrix = hi->create_empty_hmatrix_admissibility(cluster_tree, cluster_tree, symMatSolver, admissibilityCondition);
 
+#ifdef HMAT_PARALLEL
+  struct hmat_parallel_interface_t pi;
+  hmat_parallel_interface(hi, &pi);
+  if (pi.parallel_leaves)
+    pi.parallel_leaves(hmatrix, mpf_hmat_settings.l0size);
+#endif
+
   /* Assembly the Matrix */
   hmat_assemble_context_t ctx;
   hmat_assemble_context_init(&ctx);
