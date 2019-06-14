@@ -13,6 +13,7 @@
 #define _EXTERN_TEST_FEMBEM_ extern
 #endif
 /* ================================================================================= */
+#include <stdbool.h>
 #include <math.h>
 #include "mpi.h"
 #ifdef HAVE_HMAT
@@ -22,6 +23,9 @@
 #include "chameleon.h"
 #endif
 #include "util.h"
+#if defined(HAVE_STARPU_FXT_PROFILING)
+#include <starpu.fxt>
+#endif
 /* ================================================================================= */
 /*! \brief  List of numerical model (and matrix content) that we can test.
 
@@ -75,6 +79,13 @@ _EXTERN_TEST_FEMBEM_ int nbPts
   ;
 
 /*! \brief Number of points in the points cloud (BEM main cylinder only) */
+_EXTERN_TEST_FEMBEM_ int tileSize
+#ifdef ___TEST_FEMBEM___
+= 1024
+#endif
+    ;
+
+/*! \brief Number of points in the points cloud (BEM main cylinder only) */
 _EXTERN_TEST_FEMBEM_ int nbPtsMain ;
 
 /*! \brief Number of points in the points cloud (BEM part only) */
@@ -102,6 +113,34 @@ _EXTERN_TEST_FEMBEM_ int partial_fembem
 
 /*! \brief Verbosity flag */
 _EXTERN_TEST_FEMBEM_ int verboseTest
+#ifdef ___TEST_FEMBEM___
+= 0
+#endif
+  ;
+
+/*! \brief NTiles division clustering enabled */
+_EXTERN_TEST_FEMBEM_ int use_ntiles_div
+#ifdef ___TEST_FEMBEM___
+= 0
+#endif
+  ;
+
+/*! \brief NTiles recursive clustering enabled */
+_EXTERN_TEST_FEMBEM_ int use_ntiles_rec
+#ifdef ___TEST_FEMBEM___
+= 0
+#endif
+  ;
+
+/*! \brief flag to activate result check */
+_EXTERN_TEST_FEMBEM_ int check_result
+#ifdef ___TEST_FEMBEM___
+= 0
+#endif
+  ;
+
+/*! \brief flag to activate traces generation */
+_EXTERN_TEST_FEMBEM_ int generate_traces
 #ifdef ___TEST_FEMBEM___
 = 0
 #endif
@@ -200,7 +239,9 @@ enum algo {
   _gemvCHAMELEON,
   _solveCHAMELEON,
   _gemvHLIBPRO,
-  _solveHLIBPRO
+  _solveHLIBPRO,
+  _gemvHCHAMELEON,
+  _solveHCHAMELEON
 } ;
 
 /*! \brief  Algorithms that we want to test. */
@@ -384,5 +425,61 @@ int readFlagsTestHMAT(int *argc, char ***argv) ;
 int testCHAMELEON(void);
 int testHLIBPRO(void);
 int initHLIBPRO(int* argc, char*** argv) ;
+int testHCHAMELEON(void);
+
+extern cham_flttype_t chameleonType;
+extern int (*CHAMELEON_sytrf_Tile)( cham_uplo_t, CHAM_desc_t * );
+extern int (*CHAMELEON_sytrs_Tile)( cham_uplo_t, CHAM_desc_t *, CHAM_desc_t * );
+extern int (*CHAMELEON_potrf_Tile)( cham_uplo_t, CHAM_desc_t * );
+extern int (*CHAMELEON_potrs_Tile)( cham_uplo_t, CHAM_desc_t * );
+extern int (*CHAMELEON_getrf_nopiv_Tile)( CHAM_desc_t * );
+extern int (*CHAMELEON_getrs_nopiv_Tile)( CHAM_desc_t *, CHAM_desc_t * );
+extern int (*CHAMELEON_build_Tile)( cham_uplo_t, CHAM_desc_t *, void *, void* );
+
+int testFEMBEM_initChameleon( cham_flttype_t stype );
+int CHAMELEON_gemm_Tile( CHAM_desc_t *descA, CHAM_desc_t *descX, CHAM_desc_t *descY );
+
+int CHAMELEON_generate_matrix( cham_flttype_t flttype, int NB, int PQ[2],
+			       CHAM_desc_t     **descA );
+int CHAMELEON_destroy_matrix( CHAM_desc_t *descA );
+
+struct HCHAM_desc_s;
+typedef struct HCHAM_desc_s HCHAM_desc_t;
+
+struct HCHAM_desc_s {
+    CHAM_desc_t                 *super;
+    hmat_cluster_tree_t        **clusters;
+    hmat_admissibility_t        *admissibilityCondition;
+    hmat_interface_t            *hi;
+    bool                         multi_cluster;
+    hmat_matrix_t               *hmatrix;
+    int                         *perm;
+};
+
+int         HCHAMELEON_generate_matrix( cham_flttype_t flttype, int NB, int PQ[2],
+					HCHAM_desc_t     *hdescA,
+					hmat_interface_t *hi );
+int          HCHAMELEON_destroy_matrix( HCHAM_desc_t *hdescA );
+hmat_info_t  HCHAMELEON_getinfo( HCHAM_desc_t *hdesc );
+CHAM_desc_t *HCHAMELEON_uncompress_matrix( HCHAM_desc_t *hdesc );
+void         HCHAMELEON_lapmr( char forward, char trans, int nrhs,
+			       HCHAM_desc_t *hdesc,
+			       char *Bptr );
+
+struct HMAT_desc_s;
+typedef struct HMAT_desc_s HMAT_desc_t;
+
+struct HMAT_desc_s {
+    hmat_matrix_t               *hmatrix;
+    hmat_clustering_algorithm_t *clustering;
+    hmat_cluster_tree_t         *cluster_tree;
+    hmat_admissibility_t        *admissibilityCondition;
+    contextTestFEMBEM           *myCtx;
+};
+
+HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi );
+void         HMAT_destroy_matrix ( hmat_interface_t *hi,
+				   HMAT_desc_t      *hdesc );
+
 /* ============================================================================================================ */
 #endif
