@@ -100,6 +100,7 @@ int testCHAMELEON(void) {
   temps_initial = getTime ();
   cham_uplo_t uplo = symMatSolver ? ChamLower : ChamUpperLower;
   contextTestFEMBEM *myCtx = (contextTestFEMBEM*)MpfCalloc(1, sizeof(contextTestFEMBEM)) ; CHKPTRQ(myCtx);
+  myCtx->colDim = nbPts;
   ASSERTQ(CHAMELEON_build_Tile);
   ierr = CHAMELEON_build_Tile(uplo, descA, myCtx, (void*)CHAMELEON_build_callback_FEMBEM); CHKERRQ(ierr);
   temps_final = getTime ();
@@ -222,6 +223,7 @@ int testCHAMELEON(void) {
 
   ierr = CHAMELEON_Desc_Destroy (&descA); CHKERRQ(ierr);
   if (solCLA) MpfFree(solCLA) ; solCLA=NULL ;
+  if (myCtx) MpfFree(myCtx) ; myCtx=NULL ;
 
 #else
   Mpf_printf(MPI_COMM_WORLD, "No CHAMELEON support.\n") ;

@@ -100,7 +100,7 @@ int computeCoordPipe(int i, double *coord) {
 }
 /* ============================================================================================================ */
 double* createPipe(void) {
-  double* result = (double*) MpfCalloc(3 * nbPts, sizeof(double));
+  double* result = (double*) MpfCalloc(3 * nbPts, sizeof(double)); CHKPTRA(result);
   int i, ierr;
 #pragma omp parallel for private(ierr) schedule(dynamic,10000)
   for (i = 0; i < nbPts; i++) {

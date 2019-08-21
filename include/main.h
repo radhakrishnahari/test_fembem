@@ -294,6 +294,11 @@ typedef struct {
   void *dataVec;
   /*! \brief Offset on row and column when building sub-part of the FEM-BEM matrix */
   int rowOffset, colOffset;
+  /*! \brief Dimensions in columns of the matrix
+
+      Used in prepare_hmat() - and indirectly in computeDenseBlockFEMBEM() and CHAMELEON_build_callback_FEMBEM()
+  */
+  int colDim;
 } contextTestFEMBEM;
 /* ============================================================================================================ */
 #ifndef HAVE_HMAT

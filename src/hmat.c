@@ -53,6 +53,11 @@ void interactionKernel(void* user_context, int i, int j, void* result) {
   int ierr;
   double coord_i[3], coord_j[3];
   Z_type Aij=Mpf_z_zero, Bij=Mpf_z_zero ;
+  contextTestFEMBEM *myCtx = (contextTestFEMBEM *)user_context;
+
+  // Update indices (if we compute only a sub-part of the whole matrix)
+  i += myCtx->rowOffset;
+  j += myCtx->colOffset;
 
   // BEM part
   if (i<nbPtsBEM && j<nbPtsBEM) { // if testedModel is not _bem or _fembem, nbPtsBEM is 0
@@ -198,6 +203,7 @@ prepare_hmat(int row_start,
   /* Identify non-null rows and columns in the FEM matrix */
   if (testedModel == _fembem || testedModel == _fem) {
     ASSERTA(z_matComp_FEM);
+    ASSERTA(myCtx->colDim>0);
     for (i = 0; i < row_count; ++i) {
       // row index: 'i+row_start' in h-numbering, 'row' in client numbering
       row = bdata->row_hmat2client ? bdata->row_hmat2client[i + row_start] : i + row_start;
@@ -207,11 +213,13 @@ prepare_hmat(int row_start,
         ASSERTA(z_matComp_FEM[pos].i == row_g);
         // column index: 'j+col_start' in h-numbering, 'col' in client numbering
         col = z_matComp_FEM[pos].j - myCtx->colOffset;
-        j = (col_client2hmat ? col_client2hmat[col] : col) - col_start;
-        if (j >= 0 && j < col_count) {
-          // we have a non zero element in this block at position (i,j)
-          bdata->dof_row_used[i]=1;
-          bdata->dof_col_used[j]=1;
+        if (col >= 0 && col < myCtx->colDim) { // this must be tested because 'z_matComp_FEM' can extend before and after the matrix currently assembled
+          j = (col_client2hmat ? col_client2hmat[col] : col) - col_start;
+          if (j >= 0 && j < col_count) {
+            // we have a non zero element in this block at position (i,j)
+            bdata->dof_row_used[i]=1;
+            bdata->dof_col_used[j]=1;
+          }
         }
       }
     }
@@ -244,19 +252,19 @@ advanced_compute_hmat(struct hmat_block_compute_context_t *b) {
   contextTestFEMBEM *myCtx = (contextTestFEMBEM *)bdata->user_context;
 
   col_point=&(bdata->col_points[b->col_start]);
-  for (j = 0; j < b->col_count; ++j, col_point++) {
+  for (j = 0; j < b->col_count; ++j, col_point++) { // We could restrict to the col tagged in bdata->dof_col_used[]
     int col = bdata->col_hmat2client ? bdata->col_hmat2client[j + b->col_start + bdata->col_start] : j + b->col_start + bdata->col_start;
     int col_g = col + myCtx->colOffset;
 
     row_point=&(bdata->row_points[b->row_start]);
-    for (i = 0; i < b->row_count; ++i, dValues+=step, row_point++) {
+    for (i = 0; i < b->row_count; ++i, dValues+=step, row_point++) { // Idem with dof_row_used[]
       int row = bdata->row_hmat2client ? bdata->row_hmat2client[i + b->row_start + bdata->row_start] : i + b->row_start + bdata->row_start;
       int row_g = row + myCtx->rowOffset;
       Z_type Aij=Mpf_z_zero, Bij=Mpf_z_zero ;
 
       // BEM part
       if (row_g < nbPtsBEM && col_g < nbPtsBEM) {
-        ierr=computeKernelBEM((double*)row_point, (double*)col_point, row==col, &Aij); CHKERRA(ierr);
+        ierr=computeKernelBEM((double*)row_point, (double*)col_point, row_g==col_g, &Aij); CHKERRA(ierr);
       }
 
       // FEM part

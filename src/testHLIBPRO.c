@@ -334,6 +334,7 @@ int testHLIBPRO(void) {
 
   MpfFree(points); points=NULL;
   MpfFree(vertices); vertices=NULL;
+  if (myCtx) MpfFree(myCtx) ; myCtx=NULL ;
 
   hlib_done( & info ); CHECK_INFO;
 
