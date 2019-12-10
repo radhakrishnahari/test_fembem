@@ -110,6 +110,14 @@ double* createPipe(void) {
 }
 /* ============================================================================================================ */
 static int addValue(int lig, int col, double val) {
+
+  // With option partial_fembem, we nullify two thirds of the interaction between BEM and FEM unknowns:
+  // 2/3 of the rows in BEM x FEM, of the cols in FEM x BEM
+  if (partial_fembem)
+    if ( ( lig < nbPtsBEM && col >= nbPtsBEM && lig % 3 != 0 ) ||
+         ( lig >= nbPtsBEM && col < nbPtsBEM && col % 3 != 0 ) )
+      return 0;
+
   static int SPARSE_ASSEMBLY_CHUNK=100000;
   if (nnz_FEM == nbEl_FEM){
     nbEl_FEM=nnz_FEM+SPARSE_ASSEMBLY_CHUNK; /* nbEl contient la taille allouee pour d_matComp */

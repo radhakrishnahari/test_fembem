@@ -8,11 +8,7 @@
   \return 0 for success
 */
 int produitClassiqueBEM(int ffar, void *sol, MPI_Comm myComm) {
-  int i, j, jg, k, ierr, nbProcs, myProc ;
-  double coord_i[4], coord_j[3];
-  Z_type Aij ;
-  Z_type *z_sol=sol, *z_rhs=rhs ;
-  D_type *d_sol=sol, *d_rhs=rhs ;
+  int jg, ierr, nbProcs, myProc ;
 
   if (nbPtsBEM==0) return 0;
 
@@ -26,9 +22,15 @@ int produitClassiqueBEM(int ffar, void *sol, MPI_Comm myComm) {
   /* Global counter jg = only for progress bar */
   jg=0;
   ierr=Mpf_progressBar(myComm, 0, nbPtsBEM+1) ;
-  /* Boucle sur les colonnes non nulles */
-#pragma omp parallel for private(ierr, Aij, k, coord_i, coord_j, i)
-  for (j=0 ; j<nbPtsBEM ; j+=sparseRHS) {
+  /* Loop on the columns of the matrix that correspond to non-zero rows of the RHS */
+#pragma omp parallel for
+  for (int j=0 ; j<nbPtsBEM ; j+=sparseRHS) {
+    int i, k, ierr;
+    double coord_i[4], coord_j[3];
+    Z_type Aij ;
+    Z_type *z_sol=sol, *z_rhs=rhs ;
+    D_type *d_sol=sol, *d_rhs=rhs ;
+
 #ifdef _OPENMP
     if (omp_get_thread_num()==0)
 #endif
@@ -41,13 +43,15 @@ int produitClassiqueBEM(int ffar, void *sol, MPI_Comm myComm) {
     for (i=myProc ; i<nbPtsBEM ; i+=nbProcs) {
       ierr=computeCoordCylinder(i, &(coord_i[0])) ; CHKERRA(ierr);
         ierr=computeKernelBEM(&(coord_i[0]), &(coord_j[0]), i==j, &Aij) ;
-        for (k=0 ; k<nbRHS ; k++) {
-          if (complexALGO) {
+        if (complexALGO) {
+          for (k=0 ; k<nbRHS ; k++) {
 #pragma omp atomic
             z_sol[i+k*nbPts].r += Aij.r * z_rhs[j+k*nbPts].r - Aij.i * z_rhs[j+k*nbPts].i ;
 #pragma omp atomic
             z_sol[i+k*nbPts].i += Aij.r * z_rhs[j+k*nbPts].i + Aij.i * z_rhs[j+k*nbPts].r ;
-          } else {
+          }
+        } else {
+          for (k=0 ; k<nbRHS ; k++) {
 #pragma omp atomic
             d_sol[i+k*nbPts] += Aij.r * d_rhs[j+k*nbPts] ;
           }
@@ -72,6 +76,7 @@ int produitClassique(void **sol, MPI_Comm myComm) {
   void *solCLA=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCLA) ;
 
   if (0) // piece of code to test the relative norms of FEM and BEM parts in the output of the product
+    // because if one of the 2 is negligible, then our test_FEMBEM doesn't realy test it...
     if (testedModel==_fembem) {
       double normBEM, normFEM;
       // Compare the norms of the BEM and FEM parts

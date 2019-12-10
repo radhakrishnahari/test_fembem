@@ -50,13 +50,23 @@ _EXTERN_TEST_FEMBEM_ int nbRHS
 #endif
   ;
   
-/*! \brief Sparsity of the right hand sides (1 non-zero value every 'n' values). Default is nbpts/20.log10(nbpts). */
+/*! \brief Sparsity of the right hand sides (1 non-zero value every 'n' values). Default is nbpts/80.log10(nbpts).
+
+The objective of using 'sparseRHS' is to speed-up the computation in produitClassique() in classic.c.
+*/
 _EXTERN_TEST_FEMBEM_ int sparseRHS
 #ifdef ___TEST_FEMBEM___
 = -1
 #endif
   ;
   
+/*! \brief Use new way to compute RHS. Default is True. */
+_EXTERN_TEST_FEMBEM_ int newRHS
+#ifdef ___TEST_FEMBEM___
+= 1
+#endif
+  ;
+
 /*! \brief Number of points in the points cloud (BEM+FEM) */
 _EXTERN_TEST_FEMBEM_ int nbPts
 #ifdef ___TEST_FEMBEM___
@@ -74,6 +84,19 @@ _EXTERN_TEST_FEMBEM_ int nbPtsBEM ;
 _EXTERN_TEST_FEMBEM_ void *rhs
 #ifdef ___TEST_FEMBEM___
 = NULL
+#endif
+  ;
+
+/*! \brief Using partial interactions between BEM and FEM unknowns
+
+ It is set with --partial-fembem
+ If true, then only one third of the BEM unknowns will interact with FEM unknowns.
+ It is used to mimic the case where a part of the BEM mesh is NOT the outer surface of the FEM mesh.
+ It changes the content of the matrix and hence the results, timings, accuracy, etc.
+*/
+_EXTERN_TEST_FEMBEM_ int partial_fembem
+#ifdef ___TEST_FEMBEM___
+= 0
 #endif
   ;
 

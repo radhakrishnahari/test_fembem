@@ -1,25 +1,45 @@
 #include "main.h"
 
+extern double height;
+
 int computeRhs(void) {
-  double coord[3] ;
+  double coord[3], OP[3] ;
   int i, j, ierr ;
   Z_type *z_rhs=rhs ;
   D_type *d_rhs=rhs ;
   double small = simplePrec ? 1.e-20 : 1.e-100;
+  double k=2.*M_PI/lambda;
   int (*computeCoord)(int, double*) = testedModel == _bem ? computeCoordCylinder : computeCoordPipe ;
 
   for (i=0 ; i<nbPts ; i++)
     if (i % sparseRHS == 0) {
+      // Insert non-zero values on 1 value every 'sparseRHS'
       ierr = computeCoord(i, &(coord[0])) ; CHKERRQ(ierr);
       for (j=0 ; j<nbRHS ; j++) {
-        if (complexALGO) {
-          z_rhs[i+j*nbPts].r=cos(coord[0]+coord[1]+coord[2])+sin(j) ;
-          z_rhs[i+j*nbPts].i=coord[0]-coord[1]+coord[2]-cos(j) ;
+        if (newRHS) {
+          if (complexALGO) {
+            // OP = fake incident plane wave coming from direction rotating around the object
+            ierr = computeCoord( j*nbPts/nbRHS%nbPts , &(OP[0])) ; CHKERRQ(ierr);
+            OP[2] -= height/2.; // to have plane waves coming from below too
+            double k_ps = k*(coord[0]*OP[0]+coord[1]*OP[1]+coord[2]*OP[2]);
+            z_rhs[i+j*nbPts].r=cos(k_ps);
+            z_rhs[i+j*nbPts].i=sin(k_ps);
+          } else {
+            d_rhs[i+j*nbPts]=cos(coord[0]/(j+1)+coord[1]+sin(j)*coord[2])+sin(j) ;
+          }
         } else {
-          d_rhs[i+j*nbPts]=cos(coord[0]+coord[1]+coord[2])+sin(j) ;
+          // Old way of computing RHS. They were actually always rank 2! Not suitable to really test mat-rhs...
+          if (complexALGO) {
+            z_rhs[i+j*nbPts].r=cos(coord[0]+coord[1]+coord[2])+sin(j) ;
+            z_rhs[i+j*nbPts].i=coord[0]-coord[1]+coord[2]-cos(j) ;
+          } else {
+            d_rhs[i+j*nbPts]=cos(coord[0]+coord[1]+coord[2])+sin(j) ;
+          }
         }
       }
     } else {
+      // Insert zero everywhere else (in fact we put a 'very small' value
+      // instead of zero, otherwise run-time optimisations produce unrealistic timers with FMM)
       for (j=0 ; j<nbRHS ; j++) {
         if (complexALGO) {
           z_rhs[i+j*nbPts].r=small ;

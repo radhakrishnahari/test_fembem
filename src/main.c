@@ -121,6 +121,12 @@ int main(int argc, char **argv) {
     Mpf_printf(MPI_COMM_WORLD, "Reading nbPts = %d\n", nbPts) ;
   }
 
+  /* Nullify part of the FEM-EM interactions (used in initPipe) */
+  if (MpfArgHasName(&argc, argv, 1, "--partial-fembem")) {
+    partial_fembem = 1;
+    Mpf_printf(MPI_COMM_WORLD, "Using partial interactions between BEM and FEM unknowns\n");
+  }
+
   /* --- Write a VTK file 'mesh.vtu' of the FEM mesh --- */
   if (MpfArgHasName(&argc, argv, 1, "--write-mesh")) {
     writeMesh=1;
@@ -146,6 +152,15 @@ int main(int argc, char **argv) {
   if (MpfArgGetInt(&argc, argv, 1, "-sparserhs", &sparseRHS)) {
     Mpf_printf(MPI_COMM_WORLD, "Reading sparseRHS = %d\n", sparseRHS) ;
   }
+  if (MpfArgHasName(&argc, argv, 1, "--new-rhs")) {
+    newRHS = 1;
+    Mpf_printf(MPI_COMM_WORLD, "Using NEW right-hand sides.\n");
+  }
+  if (MpfArgHasName(&argc, argv, 1, "--no-new-rhs")) {
+    newRHS = 0;
+    Mpf_printf(MPI_COMM_WORLD, "Using OLD right-hand sides.\n");
+  }
+
 
   /* Added detail on the main cylinder */
   if (MpfArgHasName(&argc, argv, 1, "-with_detail")) {
@@ -233,7 +248,7 @@ int main(int argc, char **argv) {
 
   /* Setting remaining variables */
   if (sparseRHS == -1) {
-    sparseRHS=(double)nbPts/20./log10((double)nbPts) ;
+    sparseRHS=(double)nbPts/80./log10((double)nbPts) ;
     Mpf_printf(MPI_COMM_WORLD, "Setting sparseRHS = %d\n", sparseRHS) ;
   }
 
