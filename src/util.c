@@ -982,6 +982,26 @@ int SCAB_Init(int* argc, char*** argv) {
     ierr=putenv(variable); CHKERRQ(ierr);
   }
 
+  /*! \brief Abort timer (in seconds)
+
+     Abort timer: it is the initial value of the countdown timer started by setitimer().
+     When it expires, a SIGALRM signal is delivered,
+     and (with linux) the execution is stopped. This option can be used to enforce termination after a
+     given time and avoid deadlocks. Set this value with --abort-timer X
+  */
+#if !defined(_WIN32)
+  int chrono_abort_timer=1;
+  if (MpfArgGetInt(argc, *argv, 1, "--abort-timer", &chrono_abort_timer) > 0) {
+    Mpf_printf(MPI_COMM_WORLD, "Setting abort timer to %d s.\n", chrono_abort_timer);
+    struct itimerval tv ;
+    tv.it_interval.tv_sec = chrono_abort_timer ;
+    tv.it_interval.tv_usec = 0;
+    tv.it_value.tv_sec = chrono_abort_timer ;
+    tv.it_value.tv_usec = 0;
+    ierr=setitimer(ITIMER_REAL, &tv, NULL) ; CHKERRQ(ierr) ;
+  }
+#endif
+
   return 0;
 }
 /* ================================================================================== */
