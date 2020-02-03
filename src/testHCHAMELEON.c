@@ -289,7 +289,7 @@ int testHCHAMELEON(void) {
 	  Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
 	  ierr=computeRelativeError(solCLA, rhs, &eps) ; CHKERRQ(ierr) ;
 	  Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
-	  Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> BackwardError = %.4e \n", eps / ( settings.assemblyEpsilon * nbPts ) );
+	  Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> ScaledFowardError = %.4e \n", eps / settings.assemblyEpsilon );
         }
 	break ;
     default:
