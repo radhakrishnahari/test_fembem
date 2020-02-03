@@ -303,6 +303,7 @@ int testHCHAMELEON(void) {
     HCHAMELEON_destroy_matrix( &hdescA );
     if (rhs) MpfFree(rhs) ; rhs=NULL ;
     if (solCLA) MpfFree(solCLA) ; solCLA=NULL ;
+    hmat_tracing_dump("testHCHAMELEON_trace.json");
 
 #else
 #if !defined(HAVE_HMAT)

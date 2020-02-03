@@ -289,6 +289,8 @@ HCHAMELEON_destroy_matrix( HCHAM_desc_t *hdescA )
 	hdescA->perm = NULL;
     }
     else {
+	hdescA->hi->dump_info( hdescA->hmatrix, "testHCHAMELEON_matrix");
+
 	/* Destroys the HMAT structure */
 	tile = descA->tiles;
 	for(j=0; j < descA->lnt; j++) {
