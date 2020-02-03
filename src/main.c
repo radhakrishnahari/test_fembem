@@ -158,10 +158,10 @@ int main(int argc, char **argv) {
     Mpf_printf(MPI_COMM_WORLD, "Using partial interactions between BEM and FEM unknowns\n");
   }
 
-  /* --- Write a VTK file 'mesh.vtu' of the FEM mesh --- */
+  /* --- Write a VTK file 'mesh.vtu' of the mesh --- */
   if (MpfArgHasName(&argc, argv, 1, "--write-mesh")) {
     writeMesh=1;
-    Mpf_printf(MPI_COMM_WORLD, "Write a VTK file 'mesh.vtu' of the FEM mesh\n") ;
+    Mpf_printf(MPI_COMM_WORLD, "Write a VTK file 'mesh.vtu' of the mesh\n") ;
   }
 
   switch(testedModel){

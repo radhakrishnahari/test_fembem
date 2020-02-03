@@ -223,7 +223,7 @@ _EXTERN_TEST_FEMBEM_ double radiusLeaf
 #endif
   ;
 
-/*! \brief  Write a VTK file of the mesh. */
+/*! \brief  Write a VTK file of the mesh. Enabled with option --write-mesh. */
 _EXTERN_TEST_FEMBEM_ int writeMesh
 #ifdef ___TEST_FEMBEM___
 =0
