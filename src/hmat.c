@@ -61,8 +61,8 @@ void interactionKernel(void* user_context, int i, int j, void* result) {
 
   // BEM part
   if (i<nbPtsBEM && j<nbPtsBEM) { // if testedModel is not _bem or _fembem, nbPtsBEM is 0
-    ierr=computeCoordCylinder(i, &(coord_i[0])); CHKERRA(ierr);
-    ierr=computeCoordCylinder(j, &(coord_j[0])); CHKERRA(ierr);
+    ierr=computeCoordCylinder(i, coord_i); CHKERRA(ierr);
+    ierr=computeCoordCylinder(j, coord_j); CHKERRA(ierr);
     ierr=computeKernelBEM(&(coord_i[0]), &(coord_j[0]), i==j, &Aij); CHKERRA(ierr);
   }
 
@@ -346,8 +346,7 @@ void computeDenseBlockFEMBEM(int *LigInf, int *LigSup, int *ColInf, int *ColSup,
   free_block_data(block_info.user_data);
 }
 
-/*! \brief Computes a block for the matrix of interactions.
-
+  /*! \brief Computes a block for the matrix of interactions.
   This is exactly like computeDenseBlockFEMBEM() but in simple complex or simple precision arithmetics.
 */
 void computeDenseBlockFEMBEM_Cprec(int *LigInf, int *LigSup, int *ColInf, int *ColSup,
@@ -380,5 +379,99 @@ void computeDenseBlockFEMBEM_Cprec(int *LigInf, int *LigSup, int *ColInf, int *C
   }
 
   if (zbloc) MpfFree(zbloc) ; zbloc=NULL ;
+}
+
+HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
+    
+    HMAT_desc_t *hdesc = MpfCalloc( 1, sizeof(HMAT_desc_t) );
+
+    /* Create a cluster tree with a clustering algorithm */
+    hmat_clustering_algorithm_t *clustering = NULL;
+    hmat_cluster_tree_builder_t *ct_builder;
+
+    if (use_hmat_shuffle) {
+	clustering = hmat_create_shuffle_clustering( hmat_create_clustering_median(),
+						     divider_min, divider_max );
+	ct_builder = hmat_create_cluster_tree_builder( clustering );
+    }
+    else if ( use_ntiles_div ) {
+	hmat_clustering_algorithm_t *ntd_clustering = hmat_create_clustering_ntilesdivision( tileSize );
+	hmat_clustering_algorithm_t *med_clustering = hmat_create_clustering_median();
+	hmat_set_clustering_divider( med_clustering, divider );
+	//hmat_set_clustering_maxLeafSize( med_clustering, 10 );
+
+	ct_builder = hmat_create_cluster_tree_builder( ntd_clustering );
+	hmat_cluster_tree_builder_add_algorithm( ct_builder, 1, med_clustering );
+    }
+    else if ( use_ntiles_rec ) {
+	hmat_clustering_algorithm_t *ntd_clustering = hmat_create_clustering_ntilesrecursive( tileSize );
+	hmat_clustering_algorithm_t *med_clustering = hmat_create_clustering_median();
+	hmat_set_clustering_divider( med_clustering, divider );
+	//hmat_set_clustering_maxLeafSize( med_clustering, 10 );
+
+	ct_builder = hmat_create_cluster_tree_builder( ntd_clustering );
+	hmat_cluster_tree_builder_add_algorithm( ct_builder, 1, med_clustering );
+    }
+    else {
+	clustering = hmat_create_clustering_median();
+	hmat_set_clustering_divider(clustering, divider);
+	ct_builder = hmat_create_cluster_tree_builder( clustering );
+    }
+    
+    double *points = testedModel==_bem ? createCylinder() : createPipe();
+    hmat_cluster_tree_t *cluster_tree = hmat_create_cluster_tree_from_builder( points, 3, nbPts,
+									       ct_builder );
+    MpfFree(points); points=NULL;
+    hmat_delete_cluster_tree_builder( ct_builder );
+
+    Mpf_printf(MPI_COMM_WORLD, "ClusterTree node count = %d\n", hmat_tree_nodes_count(cluster_tree));
+
+    /* Create the H-matrix with this cluster tree and an admissibility criteria */
+    hmat_admissibility_param_t admissibility_param;
+    hmat_init_admissibility_param(&admissibility_param);
+    admissibility_param.eta = 3.0;
+    hmat_admissibility_t *admissibilityCondition = hmat_create_admissibility(&admissibility_param);
+
+    //  hmat_admissibility_t *admissibilityCondition = hmat_create_admissibility_standard(3.0);
+    hmat_matrix_t* hmatrix = hi->create_empty_hmatrix_admissibility(cluster_tree, cluster_tree, symMatSolver, admissibilityCondition);
+
+    /* Assembly the Matrix */
+    hmat_assemble_context_t ctx;
+    hmat_assemble_context_init(&ctx);
+    ctx.progress = &mpf_hmat_settings.progress;
+    ctx.progress->user_data = (void*)MPI_COMM_WORLD;
+    ctx.factorization = hmat_factorization_none;
+    ctx.lower_symmetric = symMatSolver;
+    if (use_simple_assembly) {
+	ctx.simple_compute = interactionKernel;
+    } else {
+	ctx.prepare = prepare_hmat;
+	ctx.advanced_compute = advanced_compute_hmat;
+    }
+    contextTestFEMBEM *myCtx = (contextTestFEMBEM*)MpfCalloc(1, sizeof(contextTestFEMBEM));
+    //CHKPTRQ(myCtx);
+    myCtx->colDim = nbPts;
+    ctx.user_context = myCtx;
+    hi->assemble_generic(hmatrix, &ctx);
+
+    hdesc->clustering = clustering;
+    hdesc->cluster_tree = cluster_tree;
+    hdesc->admissibilityCondition = admissibilityCondition;
+    hdesc->myCtx = myCtx;
+    hdesc->hmatrix = hmatrix;
+
+    
+    return hdesc;
+}
+
+void HMAT_destroy_matrix( hmat_interface_t *hi,
+			  HMAT_desc_t      *hdesc )
+{
+    /* Destroys the HMAT structure */
+    hi->destroy( hdesc->hmatrix );
+    hmat_delete_admissibility(hdesc->admissibilityCondition);
+    hmat_delete_cluster_tree(hdesc->cluster_tree);
+    hmat_delete_clustering(hdesc->clustering);
+    if (hdesc->myCtx) MpfFree(hdesc->myCtx) ; hdesc->myCtx=NULL ;
 }
 /* ================================================================================== */

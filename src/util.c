@@ -719,7 +719,7 @@ Time add_times(Time t1, Time t2) {
 }
 /* ================================================================================== */
 double time_in_s(Time t) {
-  return t.tv_sec + (((double)t.tv_nsec) / 1000000000);
+  return t.tv_sec + (((double)t.tv_nsec) / 1.e9);
 }
 /* ================================================================================== */
 double time_interval_in_seconds(Time t1, Time t2) {
@@ -765,8 +765,8 @@ int hmat_get_sync_exec(void) {
 }
 /* ================================================================================== */
 static void update_progress(hmat_progress_t * ctx) {
-  MPI_Comm comm = (MPI_Comm)ctx->user_data;
-  Mpf_progressBar(comm, ctx->current, ctx->max);
+    MPI_Comm comm = (MPI_Comm)((intptr_t)(ctx->user_data));
+    Mpf_progressBar(comm, ctx->current, ctx->max);
 }
 #endif
 /* ================================================================================== */
@@ -932,6 +932,9 @@ int SCAB_Init(int* argc, char*** argv) {
 #endif
   }
 
+  if (MpfArgGetInt( argc, *argv, 1, "--chameleon-tile", &tileSize)) {
+      Mpf_printf(MPI_COMM_WORLD, "[Chameleon] Tile size for the CHAMELEON solver : %d\n", tileSize );
+  }
   /* ---------------------------------- */
   /* -- Gestion du solveur CHAMELEON -- */
   /* ---------------------------------- */
@@ -955,11 +958,7 @@ int SCAB_Init(int* argc, char*** argv) {
     setenv ("STARPU_HISTORY_MAX_ERROR", "32000", 1); // Otherwise, StarPU will print a lot of useless warnings.
 
     /* Tile size for the CHAMELEON solver */
-    int nb;
-    if (MpfArgGetInt( argc, *argv, 1, "--chameleon-tile", &nb)) {
-      Mpf_printf(MPI_COMM_WORLD, "[Chameleon] Tile size for the CHAMELEON solver : %d\n", nb );
-      ierr = CHAMELEON_Set(CHAMELEON_TILE_SIZE, nb);  CHKERRQ(ierr);
-    }
+    ierr = CHAMELEON_Set(CHAMELEON_TILE_SIZE, tileSize);  CHKERRQ(ierr);
 
     // Activate warnings and errors in Chameleon
     ierr = CHAMELEON_Enable(CHAMELEON_WARNINGS); CHKERRQ(ierr);

@@ -40,12 +40,12 @@ int displayArray(char *s, void *f, int m, int n) {
   Z_type *z_f=f ;
   D_type *d_f=f ;
 
-  for (i=0 ; i<m ; i++)
-    for (j=0 ; j<n ; j++)
-      if (complexALGO)
-        Mpf_printf(MPI_COMM_WORLD, "%s[%d, %d]=(%e, %e)\n", s, i, j, z_f[i+j*m].r, z_f[i+j*m].i) ;
-      else
-        Mpf_printf(MPI_COMM_WORLD, "%s[%d, %d]=%e\n", s, i, j, d_f[i+j*m]) ;
+  for (j=0 ; j<n ; j++)
+      for (i=0 ; i<m ; i++)
+	  if (complexALGO)
+	      Mpf_printf(MPI_COMM_WORLD, "%s[%d, %d]=(%e, %e)\n", s, i, j, z_f[i+j*m].r, z_f[i+j*m].i) ;
+	  else
+	      Mpf_printf(MPI_COMM_WORLD, "%s[%d, %d]=%e\n", s, i, j, d_f[i+j*m]) ;
   return 0 ;
 }
 

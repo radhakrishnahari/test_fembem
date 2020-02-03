@@ -48,6 +48,7 @@ int printHelp() {
        #ifdef HAVE_CHAMELEON
          "     -gemvchameleon: gemv CHAMELEON.\n"
          "     -solvechameleon: solve CHAMELEON.\n"
+         "     -solvehchameleon: solve H-CHAMELEON.\n"
        #else
          "     CHAMELEON solver support not available.\n"
        #endif
@@ -93,6 +94,11 @@ int printHelp() {
        #endif
        #ifdef HAVE_CHAMELEON
          "     Options for CHAMELEON tests\n"
+         "     --chameleon-ngpus: Number of GPUs\n"
+         "     --chameleon-ncpus: Number of CPUs\n"
+         "     --chameleon-tile: Tile size\n"
+         "\n"
+         "     Options for H-CHAMELEON tests\n"
          "     --chameleon-ngpus: Number of GPUs\n"
          "     --chameleon-ncpus: Number of CPUs\n"
          "     --chameleon-tile: Tile size\n"
