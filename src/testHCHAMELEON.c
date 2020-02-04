@@ -15,6 +15,7 @@ int testHCHAMELEON(void) {
     Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HRecompressionAccuracy = %.4e \n", settings.recompressionEpsilon);
 
     //feenableexcept (FE_INVALID|FE_DIVBYZERO|FE_OVERFLOW) ;
+    hmat_set_worker_index_function(RUNTIME_thread_rank);
 
     ierr = MPI_Comm_rank(MPI_COMM_WORLD, &rank); CHKERRQ(ierr);
 
