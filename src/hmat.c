@@ -394,15 +394,6 @@ HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
 						     divider_min, divider_max );
 	ct_builder = hmat_create_cluster_tree_builder( clustering );
     }
-    else if ( use_ntiles_div ) {
-	hmat_clustering_algorithm_t *ntd_clustering = hmat_create_clustering_ntilesdivision( tileSize );
-	hmat_clustering_algorithm_t *med_clustering = hmat_create_clustering_median();
-	hmat_set_clustering_divider( med_clustering, divider );
-	//hmat_set_clustering_maxLeafSize( med_clustering, 10 );
-
-	ct_builder = hmat_create_cluster_tree_builder( ntd_clustering );
-	hmat_cluster_tree_builder_add_algorithm( ct_builder, 1, med_clustering );
-    }
     else if ( use_ntiles_rec ) {
 	hmat_clustering_algorithm_t *ntd_clustering = hmat_create_clustering_ntilesrecursive( tileSize );
 	hmat_clustering_algorithm_t *med_clustering = hmat_create_clustering_median();

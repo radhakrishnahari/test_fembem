@@ -68,7 +68,7 @@ int testHMAT(void) {
 	    ctxt_getval.col_offset = 0;
 	    ctxt_getval.row_size   = nbPts;
 	    ctxt_getval.col_size   = nbPts;
-	    ctxt_getval.hmat_numbering = 1;
+	    //ctxt_getval.hmat_numbering = 1;
 
 	    int *row_ptr = malloc(nbPts * sizeof(int));
 	    int *col_ptr = malloc(nbPts * sizeof(int));
@@ -210,7 +210,7 @@ int testHMAT(void) {
 		ctxt_getval.col_offset = 0;
 		ctxt_getval.row_size   = nbPts;
 		ctxt_getval.col_size   = nbPts;
-		ctxt_getval.hmat_numbering = 1;
+		//ctxt_getval.hmat_numbering = 1;
 
 		int *row_ptr = malloc(nbPts * sizeof(int));
 		int *col_ptr = malloc(nbPts * sizeof(int));
