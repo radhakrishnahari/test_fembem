@@ -194,7 +194,7 @@ int testHCHAMELEON(void) {
 	/* ===================================================================================== */
 	Mpf_printf(MPI_COMM_WORLD, "\n\n**** Factorizing HMAT...\n") ;
         if ( generate_traces ) {
-	  RUNTIME_start_profiling();
+	    CHAMELEON_Enable(CHAMELEON_PROFILING_MODE);
 	}
 	temps_initial = getTime ();
 	if ( symMatSolver ) {
@@ -205,7 +205,7 @@ int testHCHAMELEON(void) {
 	temps_final = getTime ();
 	temps_cpu = temps_final - temps_initial ;
         if ( generate_traces ) {
-	  RUNTIME_stop_profiling();
+	    CHAMELEON_Disable(CHAMELEON_PROFILING_MODE);
 	}
 	Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuFacto = %f \n", temps_cpu) ;
 
@@ -289,8 +289,8 @@ int testHCHAMELEON(void) {
 	  /* Compare the two vectors solCLA and rhs */
 	  Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
 	  ierr=computeRelativeError(solCLA, rhs, &eps) ; CHKERRQ(ierr) ;
-	  Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
-	  Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> ScaledFowardError = %.4e \n", eps / settings.assemblyEpsilon );
+	  Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> ForwardError = %.4e \n", eps);
+	  Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> ScaledForwardError = %.4e \n", eps / settings.assemblyEpsilon );
         }
 	break ;
     default:
