@@ -31,6 +31,7 @@
 #ifdef _OPENMP
 #include "omp.h"
 #endif
+#include <stdbool.h>
 
 typedef enum { MPF_FALSE, MPF_TRUE } Logical;
 
@@ -296,9 +297,12 @@ _EXTERN_TEST_FEMBEM_ MPI_Datatype Mpf_mpitype[nbScalarType]
 ;
 
 #ifdef HAVE_HMAT
+enum mpf_hmat_engine { mpf_hmat_seq, mpf_hmat_starpu, mpf_hmat_toyrt };
 struct mpf_hmat_settings_t {
   /** hmat interfaces for all scalar types */
   hmat_interface_t interfaces[4];
+  bool interface_initialized;
+  enum mpf_hmat_engine engine;
   hmat_factorization_t factorization_type;
   hmat_progress_t progress;
 };

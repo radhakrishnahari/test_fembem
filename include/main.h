@@ -21,6 +21,9 @@
 #ifdef HAVE_CHAMELEON
 #include "chameleon.h"
 #endif
+#if defined(HMAT_HAVE_TOYRT) || defined(HMAT_HAVE_STARPU)
+#include "hmat/hmat_parallel.h" // from hmat (not oss)
+#endif
 #include "util.h"
 /* ================================================================================= */
 /*! \brief  List of numerical model (and matrix content) that we can test.
@@ -380,6 +383,7 @@ void computeDenseBlockFEMBEM(int *LigInf, int *LigSup, int *ColInf, int *ColSup,
 void computeDenseBlockFEMBEM_Cprec(int *LigInf, int *LigSup, int *ColInf, int *ColSup, int *___Inf, int *___Sup, int *iloc, int *jloc, int *tailleS, int *tailleL, void *bloc, void *context);
 void prepare_hmat(int, int, int, int, int*, int*, int*, int*, void*, hmat_block_info_t *);
 void advanced_compute_hmat(struct hmat_block_compute_context_t*);
+int init_hmat_interface() ;
 int readFlagsTestHMAT(int *argc, char ***argv) ;
 int testCHAMELEON(void);
 int testHLIBPRO(void);

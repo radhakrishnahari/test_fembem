@@ -1,5 +1,29 @@
 #include "main.h"
 
+int init_hmat_interface() {
+#ifdef HAVE_HMAT
+  if(mpf_hmat_settings.interface_initialized)
+    return 0;
+  for(int i = HMAT_SIMPLE_PRECISION; i <= HMAT_DOUBLE_COMPLEX; i++) {
+    switch(mpf_hmat_settings.engine) {
+    case mpf_hmat_seq: hmat_init_default_interface(&mpf_hmat_settings.interfaces[i], i); break;
+#ifdef HMAT_HAVE_TOYRT
+    case mpf_hmat_toyrt: hmat_init_toyrt_interface(&mpf_hmat_settings.interfaces[i], i); break;
+#endif
+#ifdef HMAT_HAVE_STARPU
+      case mpf_hmat_starpu: hmat_init_starpu_interface(&mpf_hmat_settings.interfaces[i], i); break;
+#endif
+      default: break;
+    }
+    if (!mpf_hmat_settings.interfaces[i].init)
+      SETERRQ(1, "No valid HMatrix interface. Incorrect parameters ?");
+    mpf_hmat_settings.interfaces[i].init();
+  }
+  mpf_hmat_settings.interface_initialized = true;
+#endif
+  return 0;
+}
+
 int readFlagsTestHMAT(int *argc, char ***argv) {
 
   /* Flag to use optimized assembly or simple assembly */

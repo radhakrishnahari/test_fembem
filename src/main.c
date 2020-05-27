@@ -1,10 +1,3 @@
-/* ######################################################################### */
-/* ######################################################################### */
-/* #######                                                            ###### */
-/* #######                   Procedure PRINCIPALE                     ###### */
-/* #######                                                            ###### */
-/* ######################################################################### */
-/* ######################################################################### */
 #define ___TEST_FEMBEM___ 1
 
 #include "main.h"
@@ -81,6 +74,7 @@ int main(int argc, char **argv) {
     case _solveHMAT:
     case _inverseHMAT:
       ierr=readFlagsTestHMAT(&argc, &argv) ; CHKERRQ(ierr) ;
+      ierr = init_hmat_interface(); CHKERRQ(ierr);
       break;
     case _gemvCHAMELEON:
     case _solveCHAMELEON:
@@ -216,7 +210,7 @@ int main(int argc, char **argv) {
 
   /* --- Choix de l'arithmetique de calcul (default is '-z') --- */
   if (MpfArgHasName(&argc, argv, 1, "-s") > 0) {
-    simplePrec = 1 ; 
+    simplePrec = 1 ;
     stype=SIMPLE_PRECISION ; /* For the fmm, it will be changed below depending on the FMM algo selected */
     complexALGO=0;
     Mpf_printf(MPI_COMM_WORLD, "Simple Precision\n");
