@@ -21,7 +21,7 @@
 #ifdef HAVE_CHAMELEON
 #include "chameleon.h"
 #endif
-#if defined(HMAT_HAVE_TOYRT) || defined(HMAT_HAVE_STARPU)
+#ifdef HMAT_PARALLEL
 #include "hmat/hmat_parallel.h" // from hmat (not oss)
 #endif
 #include "util.h"
