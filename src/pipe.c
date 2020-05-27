@@ -249,6 +249,7 @@ int createFemMatrix() {
 
   Mpf_printf(MPI_COMM_WORLD, "Number of hexaedres = %d\n", nbHexa);
   Mpf_printf(MPI_COMM_WORLD, "Number of NNZ before sort = %zu\n", nnz_FEM);
+  // Passer en multithread ?
   ierr=Z_sortAndCompactL(z_matComp_FEM, &nnz_FEM) ; CHKERRQ(ierr) ;
   z_matComp_FEM=(ZnonZero*)MpfRealloc(z_matComp_FEM,nnz_FEM*sizeof(ZnonZero)); CHKPTRQ(z_matComp_FEM) ;
   Mpf_printf(MPI_COMM_WORLD, "Number of NNZ after sort = %zu\n", nnz_FEM);

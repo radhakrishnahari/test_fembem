@@ -122,7 +122,7 @@ int testCHAMELEON(void) {
                                 NB, NB, NB*NB,
                                 nbPts, nbRHS, 0, 0,
                                 nbPts, nbRHS, 1, np ); CHKERRQ(ierr);
-      ierr = CHAMELEON_Lapack_to_Tile(rhs, nbPts, descX); CHKERRQ(ierr);
+      ierr = CHAMELEON_Lap2Desc( ChamUpperLower, rhs, nbPts, descX); CHKERRQ(ierr);
 
       // CHAMELEON descriptor containing A.rhs
       CHAM_desc_t *descY;
@@ -156,7 +156,7 @@ int testCHAMELEON(void) {
 
       ierr = CHAMELEON_Desc_Destroy (&descX); CHKERRQ(ierr);
       void* solCHAM=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCHAM) ;
-      ierr = CHAMELEON_Tile_to_Lapack(descY, solCHAM, nbPts); CHKERRQ(ierr);
+      ierr = CHAMELEON_Desc2Lap( ChamUpperLower, descY, solCHAM, nbPts); CHKERRQ(ierr);
       ierr = CHAMELEON_Desc_Destroy (&descY); CHKERRQ(ierr);
       ierr = MPI_Bcast(solCHAM, nbRHS*nbPts, Mpf_mpitype[stype], 0, MPI_COMM_WORLD ); CHKERRQ(ierr);
       if (simplePrec)
@@ -190,7 +190,7 @@ int testCHAMELEON(void) {
                                 nbPts, nbRHS, 1, np ); CHKERRQ(ierr);
       if (simplePrec)
         doubleToSimple(solCLA, (size_t)nbPts*nbRHS*(complexALGO?2:1));
-      ierr = CHAMELEON_Lapack_to_Tile(solCLA, nbPts, descB); CHKERRQ(ierr);
+      ierr = CHAMELEON_Lap2Desc( ChamUpperLower, solCLA, nbPts, descB); CHKERRQ(ierr);
 
       /* Solve the system A-1.solCLA -> solCLA */
       temps_initial = getTime ();
@@ -205,7 +205,7 @@ int testCHAMELEON(void) {
       temps_cpu = temps_final - temps_initial ;
       Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolveCHAMELEON = %f \n", temps_cpu) ;
 
-      ierr = CHAMELEON_Tile_to_Lapack(descB, solCLA, nbPts); CHKERRQ(ierr);
+      ierr = CHAMELEON_Desc2Lap( ChamUpperLower, descB, solCLA, nbPts); CHKERRQ(ierr);
       ierr = MPI_Bcast(solCLA, nbRHS*nbPts, Mpf_mpitype[stype], 0, MPI_COMM_WORLD ); CHKERRQ(ierr);
       if (simplePrec)
         simpleToDouble(solCLA, (size_t)nbPts*nbRHS*(complexALGO?2:1));
