@@ -1,5 +1,5 @@
 #include "main.h"
-
+#ifdef HAVE_CHAMELEON
 cham_flttype_t chameleonType;
 int (*CHAMELEON_sytrf_Tile)( cham_uplo_t, CHAM_desc_t * )                = NULL; // LLt facto
 int (*CHAMELEON_sytrs_Tile)( cham_uplo_t, CHAM_desc_t *, CHAM_desc_t * ) = NULL; // LLt solve
@@ -142,3 +142,4 @@ int CHAMELEON_generate_matrix( cham_flttype_t flttype, int NB, int PQ[2],
     
     return 0;
 }
+#endif

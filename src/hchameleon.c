@@ -1,6 +1,8 @@
-#include <coreblas.h>
 #include "main.h"
 
+#if defined(HAVE_CHAMELEON) && defined(HAVE_HMAT)
+
+#include <coreblas.h>
 #include <lapacke.h>
 #include <pthread.h>
 
@@ -556,3 +558,4 @@ void HCHAMELEON_lapmr( char forward, char trans, int nrhs,
     }
     return;
 }
+#endif

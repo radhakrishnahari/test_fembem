@@ -419,7 +419,7 @@ int testCHAMELEON(void);
 int testHLIBPRO(void);
 int initHLIBPRO(int* argc, char*** argv) ;
 int testHCHAMELEON(void);
-
+#ifdef HAVE_CHAMELEON
 extern cham_flttype_t chameleonType;
 extern int (*CHAMELEON_sytrf_Tile)( cham_uplo_t, CHAM_desc_t * );
 extern int (*CHAMELEON_sytrs_Tile)( cham_uplo_t, CHAM_desc_t *, CHAM_desc_t * );
@@ -435,7 +435,10 @@ int CHAMELEON_gemm_Tile( CHAM_desc_t *descA, CHAM_desc_t *descX, CHAM_desc_t *de
 int CHAMELEON_generate_matrix( cham_flttype_t flttype, int NB, int PQ[2],
 			       CHAM_desc_t     **descA );
 int CHAMELEON_destroy_matrix( CHAM_desc_t *descA );
+#endif
+#ifdef HAVE_HMAT
 
+#ifdef HAVE_CHAMELEON
 struct HCHAM_desc_s;
 typedef struct HCHAM_desc_s HCHAM_desc_t;
 
@@ -458,6 +461,7 @@ CHAM_desc_t *HCHAMELEON_uncompress_matrix( HCHAM_desc_t *hdesc );
 void         HCHAMELEON_lapmr( char forward, char trans, int nrhs,
 			       HCHAM_desc_t *hdesc,
 			       char *Bptr );
+#endif
 
 struct HMAT_desc_s;
 typedef struct HMAT_desc_s HMAT_desc_t;
@@ -473,6 +477,6 @@ struct HMAT_desc_s {
 HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi );
 void         HMAT_destroy_matrix ( hmat_interface_t *hi,
 				   HMAT_desc_t      *hdesc );
-
+#endif
 /* ============================================================================================================ */
 #endif

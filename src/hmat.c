@@ -406,7 +406,7 @@ void computeDenseBlockFEMBEM_Cprec(int *LigInf, int *LigSup, int *ColInf, int *C
   if (zbloc) MpfFree(zbloc) ; zbloc=NULL ;
 }
 /* ================================================================================== */
-
+#ifdef HAVE_HMAT
 HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
     
   HMAT_desc_t *hdesc = MpfCalloc( 1, sizeof(HMAT_desc_t) );
@@ -499,4 +499,5 @@ void HMAT_destroy_matrix( hmat_interface_t *hi,
     MpfFree(hdesc);
   }
 }
+#endif
 /* ================================================================================== */
