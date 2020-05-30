@@ -771,9 +771,6 @@ static void update_progress(hmat_progress_t * ctx) {
 #endif
 /* ================================================================================== */
 static int MPI_MUST_DIE=0 ;
-#ifdef HAVE_HMAT
-static int hmat_initialized = 0;
-#endif
 #ifdef HAVE_CHAMELEON
 static int chameleon_initialized = 0;
 #endif
@@ -922,7 +919,6 @@ int SCAB_Init(int* argc, char*** argv) {
   hmat_set_parameters(&settings);
 
   mpf_hmat_settings.progress.update = update_progress;
-  hmat_initialized=1;
 #else
   SETERRQ(1, "HMatrix solver not available");
 #endif
@@ -1004,11 +1000,11 @@ int SCAB_Exit(int* argc, char** argv) {
   int ierr=0;
 
 #ifdef HAVE_HMAT
-  if (hmat_initialized) {
+  if (mpf_hmat_settings.interface_initialized) {
     int i;
     for(i = HMAT_SIMPLE_PRECISION; i <= HMAT_DOUBLE_COMPLEX; i++)
       mpf_hmat_settings.interfaces[i].finalize();
-    hmat_initialized=0;
+    mpf_hmat_settings.interface_initialized=0;
   }
 #endif
 
