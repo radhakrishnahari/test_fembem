@@ -48,10 +48,15 @@ int testHCHAMELEON(void) {
     /* We use the hmat interface initialized in MPF (default is starpu, --hmat-seq or --hmat-toyrt to change it) */
     hmat_interface_t *hi = &mpf_hmat_settings.interfaces[stype];
 
-    if(mpf_hmat_settings.factorization_type == hmat_factorization_none)
-	// hmat_factorization_none mean the user did not chose a factorization so we
-	// must choose one for him
-	mpf_hmat_settings.factorization_type = hmat_factorization_ldlt;
+    // hmat_factorization_none mean the user did not chose a factorization so we
+    // must choose one for him
+    if(mpf_hmat_settings.factorization_type == hmat_factorization_none) {
+      if(symMatSolver)
+        // use LDLT for real matrices
+        mpf_hmat_settings.factorization_type = complexALGO ? hmat_factorization_llt : hmat_factorization_ldlt;
+      else
+        mpf_hmat_settings.factorization_type = hmat_factorization_lu;
+    }
 
     /* Check the coherency between the factorization chosen in MPF (with --hmat-lu/llt/ldlt)
        and the symmetry of the matrix (chosen with --sym/--nosym/--symcont) */
