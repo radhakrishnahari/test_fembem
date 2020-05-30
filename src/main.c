@@ -97,6 +97,7 @@ int main(int argc, char **argv) {
       break;
     case _gemvHCHAMELEON:
     case _solveHCHAMELEON:
+      ierr = init_hmat_interface(); CHKERRQ(ierr);
       break;
     case _undefined:
     default:
