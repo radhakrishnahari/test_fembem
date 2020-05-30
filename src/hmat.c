@@ -6,14 +6,14 @@ int init_hmat_interface() {
     return 0;
   for(int i = HMAT_SIMPLE_PRECISION; i <= HMAT_DOUBLE_COMPLEX; i++) {
     switch(mpf_hmat_settings.engine) {
-    case mpf_hmat_seq: hmat_init_default_interface(&mpf_hmat_settings.interfaces[i], i); break;
+      case mpf_hmat_seq: hmat_init_default_interface(&mpf_hmat_settings.interfaces[i], i); break;
 #ifdef HMAT_HAVE_TOYRT
-    case mpf_hmat_toyrt: hmat_init_toyrt_interface(&mpf_hmat_settings.interfaces[i], i); break;
+      case mpf_hmat_toyrt: hmat_init_toyrt_interface(&mpf_hmat_settings.interfaces[i], i); break;
 #endif
 #ifdef HMAT_HAVE_STARPU
-    case mpf_hmat_starpu: hmat_init_starpu_interface(&mpf_hmat_settings.interfaces[i], i); break;
+      case mpf_hmat_starpu: hmat_init_starpu_interface(&mpf_hmat_settings.interfaces[i], i); break;
 #endif
-    default: break;
+      default: break;
     }
     if (!mpf_hmat_settings.interfaces[i].init)
       SETERRQ(1, "No valid HMatrix interface. Incorrect parameters ?");
@@ -98,23 +98,23 @@ void interactionKernel(void* user_context, int i, int j, void* result) {
   }
 
   switch(stype) {
-  case SIMPLE_PRECISION:
-  case DOUBLE_PRECISION:
-    *((double*)result) = Aij.r;
-    break;
-  case SIMPLE_COMPLEX:
-  case DOUBLE_COMPLEX:
-    *((Z_type*)result) = Aij;
-    break;
-  default:
-    SETERRA(1, "Unknown stype");
+    case SIMPLE_PRECISION:
+    case DOUBLE_PRECISION:
+      *((double*)result) = Aij.r;
+      break;
+    case SIMPLE_COMPLEX:
+    case DOUBLE_COMPLEX:
+      *((Z_type*)result) = Aij;
+      break;
+    default:
+      SETERRA(1, "Unknown stype");
   }
 
   return;
 }
 
 /**
-   This structure is a glue between hmat library and application.
+  This structure is a glue between hmat library and application.
 */
 typedef struct {
   int row_start;
@@ -161,10 +161,10 @@ static char is_guaranteed_null_col(const hmat_block_info_t * info, int index, in
 }
 
 /**
-   prepare_hmat is called by hmat library to prepare assembly of
-   a cluster block.  We allocate a block_data_t, which is then
-   passed to the advanced_compute_hmat function.  We have to store all
-   datas needed by advanced_compute_hmat into this block_data_t structure.
+  prepare_hmat is called by hmat library to prepare assembly of
+  a cluster block.  We allocate a block_data_t, which is then
+  passed to the advanced_compute_hmat function.  We have to store all
+  datas needed by advanced_compute_hmat into this block_data_t structure.
 */
 void
 prepare_hmat(int row_start,
@@ -255,13 +255,13 @@ prepare_hmat(int row_start,
 }
 
 /**
-   Compute all values of a block and store them into an array,
-   which had already been allocated by hmat.  There is no
-   padding, all values computed in this block are contiguous,
-   and stored in a column-major order.
-   This block is not necessarily identical to the one previously
-   processed by prepare_hmat, it may be a sub-block.  In fact,
-   it is either the full block, or a full column, or a full row.
+  Compute all values of a block and store them into an array,
+  which had already been allocated by hmat.  There is no
+  padding, all values computed in this block are contiguous,
+  and stored in a column-major order.
+  This block is not necessarily identical to the one previously
+  processed by prepare_hmat, it may be a sub-block.  In fact,
+  it is either the full block, or a full column, or a full row.
 */
 void
 advanced_compute_hmat(struct hmat_block_compute_context_t *b) {
@@ -299,16 +299,16 @@ advanced_compute_hmat(struct hmat_block_compute_context_t *b) {
       }
 
       switch(stype) {
-      case SIMPLE_PRECISION:
-      case DOUBLE_PRECISION:
-	*((double*)dValues) = Aij.r;
-	break;
-      case SIMPLE_COMPLEX:
-      case DOUBLE_COMPLEX:
-	*((Z_type*)dValues) = Aij;
-	break;
-      default:
-	SETERRA(1, "Unknown stype");
+        case SIMPLE_PRECISION:
+        case DOUBLE_PRECISION:
+          *((double*)dValues) = Aij.r;
+          break;
+        case SIMPLE_COMPLEX:
+        case DOUBLE_COMPLEX:
+          *((Z_type*)dValues) = Aij;
+          break;
+        default:
+          SETERRA(1, "Unknown stype");
       }
 
     } /* for (i = 0; ... */
@@ -392,7 +392,7 @@ void computeDenseBlockFEMBEM_Cprec(int *LigInf, int *LigSup, int *ColInf, int *C
     for (ic = ColInf[0]-1; ic < ColSup[0] ; ic++) {
       for (il = LigInf[0]-1; il < LigSup[0] ; il++) {
         inxBloc = (*tailleL)*(ic-ColInf[0] +1)  + il - LigInf[0] + 1 + (*iloc   - 1) + (*jloc   - 1) * (*tailleL) +
-	  (*tailleS)*id;
+            (*tailleS)*id;
         if (stype == SIMPLE_COMPLEX) {
           ((C_type*)bloc)[inxBloc].r = (float)(((Z_type*)zbloc)[inxBloc].r) ;
           ((C_type*)bloc)[inxBloc].i = (float)(((Z_type*)zbloc)[inxBloc].i) ;

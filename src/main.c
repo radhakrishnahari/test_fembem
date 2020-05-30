@@ -55,8 +55,8 @@ int main(int argc, char **argv) {
   switch(testedAlgo) {
     case _gemvHMAT:
     case _solveHMAT:
-    case _inverseHMAT: // Add "--hmat" in the command line if it is not yet there
-      if (!MpfArgHasName(&argc, argv, 0, "--hmat")) argv[argc++]="--hmat";
+    case _inverseHMAT:
+      // nothing
       break;
     case _gemvCHAMELEON:
     case _solveCHAMELEON: // Add "--chameleon" in the command line if it is not yet there
@@ -66,9 +66,8 @@ int main(int argc, char **argv) {
     case _solveHLIBPRO:
       break;
     case _gemvHCHAMELEON:
-    case _solveHCHAMELEON: // Add "--hchameleon" in the command line if it is not yet there
+    case _solveHCHAMELEON: // Add "--chameleon" in the command line if it is not yet there
       if (!MpfArgHasName(&argc, argv, 0, "--chameleon")) argv[argc++]="--chameleon";
-      if (!MpfArgHasName(&argc, argv, 0, "--hmat")) argv[argc++]="--hmat";
       break;
     case _undefined:
     default:

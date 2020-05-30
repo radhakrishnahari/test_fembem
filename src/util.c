@@ -765,8 +765,8 @@ int hmat_get_sync_exec(void) {
 }
 /* ================================================================================== */
 static void update_progress(hmat_progress_t * ctx) {
-    MPI_Comm comm = (MPI_Comm)((intptr_t)(ctx->user_data));
-    Mpf_progressBar(comm, ctx->current, ctx->max);
+  MPI_Comm comm = (MPI_Comm)((intptr_t)(ctx->user_data));
+  Mpf_progressBar(comm, ctx->current, ctx->max);
 }
 #endif
 /* ================================================================================== */
@@ -809,125 +809,124 @@ int SCAB_Init(int* argc, char*** argv) {
   /* -------------------------------- */
   /* -- Gestion du solveur HMATRIX -- */
   /* -------------------------------- */
-  if (MpfArgHasName(argc, *argv, 1, "--hmat") > 0) {
 #ifdef HAVE_HMAT
-    Mpf_printf(MPI_COMM_WORLD, "HMATRIX solver\n");
-    hmat_settings_t settings;
-    hmat_get_parameters(&settings);
+  Mpf_printf(MPI_COMM_WORLD, "HMATRIX solver\n");
+  hmat_settings_t settings;
+  hmat_get_parameters(&settings);
 
+  mpf_hmat_settings.factorization_type = hmat_factorization_none;
+  if(strcmp(hmat_get_version(), HMAT_VERSION))
+    Mpf_printf(MPI_COMM_WORLD, "***\n*** hmat version %s (compiled with version %s)\n", hmat_get_version(), HMAT_VERSION);
+  else
+    Mpf_printf(MPI_COMM_WORLD, "***\n*** hmat version %s\n", hmat_get_version());
+  const char *d, *t;
+  hmat_get_build_date(&d, &t);
+  Mpf_printf(MPI_COMM_WORLD,"*** Built on %s at %s\n***\n", d, t);
+
+  if (MpfArgGetDouble( argc, *argv, 1, "--hmat-eps-assemb" , &settings.assemblyEpsilon  )) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Compression epsilon: %e\n", settings.assemblyEpsilon );
+  }
+  if (MpfArgGetDouble( argc, *argv, 1, "--hmat-eps-recompr" , &settings.recompressionEpsilon  )) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Recompression epsilon: %e\n", settings.recompressionEpsilon );
+  }
+
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-svd" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Using SVD compression\n");
+    settings.compressionMethod = hmat_compress_svd;
+  }
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-aca-partial" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Using ACA with partial pivoting\n");
+    settings.compressionMethod = hmat_compress_aca_partial;
+  }
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-aca-full" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Using ACA with full pivoting\n");
+    settings.compressionMethod = hmat_compress_aca_full;
+  }
+
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-lu" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Force LU decomposition\n");
+    mpf_hmat_settings.factorization_type = hmat_factorization_lu;
+  }
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-llt" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Force LLt decomposition (for symmetric matrices)\n");
+    mpf_hmat_settings.factorization_type = hmat_factorization_llt;
+  }
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-ldlt" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Force LDLt decomposition (for symmetric matrices)\n");
     mpf_hmat_settings.factorization_type = hmat_factorization_ldlt;
-    if(strcmp(hmat_get_version(), HMAT_VERSION))
-      Mpf_printf(MPI_COMM_WORLD, "***\n*** hmat version %s (compiled with version %s)\n", hmat_get_version(), HMAT_VERSION);
-    else
-      Mpf_printf(MPI_COMM_WORLD, "***\n*** hmat version %s\n", hmat_get_version());
-    const char *d, *t;
-    hmat_get_build_date(&d, &t);
-    Mpf_printf(MPI_COMM_WORLD,"*** Built on %s at %s\n***\n", d, t);
+  }
 
-    if (MpfArgGetDouble( argc, *argv, 1, "--hmat-eps-assemb" , &settings.assemblyEpsilon  )) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Compression epsilon: %e\n", settings.assemblyEpsilon );
-    }
-    if (MpfArgGetDouble( argc, *argv, 1, "--hmat-eps-recompr" , &settings.recompressionEpsilon  )) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Recompression epsilon: %e\n", settings.recompressionEpsilon );
-    }
-
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-svd" ) > 0) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Using SVD compression\n");
-      settings.compressionMethod = hmat_compress_svd;
-    }
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-aca-partial" ) > 0) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Using ACA with partial pivoting\n");
-      settings.compressionMethod = hmat_compress_aca_partial;
-    }
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-aca-full" ) > 0) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Using ACA with full pivoting\n");
-      settings.compressionMethod = hmat_compress_aca_full;
-    }
-
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-lu" ) > 0) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Force LU decomposition\n");
-      mpf_hmat_settings.factorization_type = hmat_factorization_lu;
-    }
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-llt" ) > 0) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Force LLt decomposition (for symmetric matrices)\n");
-      mpf_hmat_settings.factorization_type = hmat_factorization_llt;
-    }
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-ldlt" ) > 0) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Force LDLt decomposition (for symmetric matrices)\n");
-      mpf_hmat_settings.factorization_type = hmat_factorization_ldlt;
-    }
-
-    Logical rt_set=MPF_FALSE;
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-toyrt" ) > 0) {
+  Logical rt_set=MPF_FALSE;
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-toyrt" ) > 0) {
 #ifdef HMAT_HAVE_TOYRT
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Use the ToyRT runtime\n");
-      mpf_hmat_settings.engine = mpf_hmat_toyrt;
-      rt_set=MPF_TRUE;
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Use the ToyRT runtime\n");
+    mpf_hmat_settings.engine = mpf_hmat_toyrt;
+    rt_set=MPF_TRUE;
 #else
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] ToyRT runtime not available\n");
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] ToyRT runtime not available\n");
 #endif
-    } else if (MpfArgHasName( argc, *argv, 1, "--hmat-starpu" ) > 0) {
+  } else if (MpfArgHasName( argc, *argv, 1, "--hmat-starpu" ) > 0) {
 #ifdef HMAT_HAVE_STARPU
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Use the starpu runtime\n");
-      mpf_hmat_settings.engine = mpf_hmat_starpu;
-      rt_set=MPF_TRUE;
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Use the starpu runtime\n");
+    mpf_hmat_settings.engine = mpf_hmat_starpu;
+    rt_set=MPF_TRUE;
 #else
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Starpu runtime not available\n");
-#endif
-    }
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-seq" ) > 0 || !rt_set) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Use the sequential runtime\n");
-      mpf_hmat_settings.engine = mpf_hmat_seq;
-    }
-
-#ifdef HMAT_PARALLEL
-    mpf_hmat_settings.l0size = -1;
-    if(MpfArgGetInt ( argc, *argv, 1, "--hmat-l0", &mpf_hmat_settings.l0size))
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Maximum number of parallel leaves: %d\n",
-                 mpf_hmat_settings.l0size);
-#endif
-
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-coarsening" ) > 0) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Coarsening of the HMatrix\n");
-      settings.coarsening = 1;
-    }
-
-    /* Validate the detection of null rows and columns */
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-val-null" ) > 0) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Validate the detection of null rows and columns\n");
-      settings.validateNullRowCol = 1;
-    }
-
-    /* Validation of the Rk compression (with SVD, ACA, ...) */
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-val" ) > 0) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Validate the rk-matrices after compression \n");
-      settings.validateCompression = 1;
-    }
-    if (MpfArgGetDouble( argc, *argv, 1, "--hmat-val-threshold", &settings.validationErrorThreshold )) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Error threshold for the compression validation  : %e\n", settings.validationErrorThreshold);
-    }
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-dump-trace" ) > 0) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] Dump trace at the end of the algorithms (depends on the runtime)\n");
-      settings.dumpTrace = 1;
-    }
-
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-val-rerun" ) > 0) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] For blocks above error threshold, re-run the compression algorithm \n");
-      settings.validationReRun = 1;
-    }
-    if (MpfArgHasName( argc, *argv, 1, "--hmat-val-dump" ) > 0) {
-      Mpf_printf(MPI_COMM_WORLD,"[HMat] For blocks above error threshold, dump the faulty block to disk\n");
-      settings.validationDump = 1;
-    }
-
-    hmat_set_parameters(&settings);
-
-    mpf_hmat_settings.progress.update = update_progress;
-    hmat_initialized=1;
-#else
-    SETERRQ(1, "HMatrix solver not available");
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Starpu runtime not available\n");
 #endif
   }
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-seq" ) > 0 || !rt_set) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Use the sequential runtime\n");
+    mpf_hmat_settings.engine = mpf_hmat_seq;
+  }
+
+#ifdef HMAT_PARALLEL
+  mpf_hmat_settings.l0size = -1;
+  if(MpfArgGetInt ( argc, *argv, 1, "--hmat-l0", &mpf_hmat_settings.l0size))
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Maximum number of parallel leaves: %d\n",
+               mpf_hmat_settings.l0size);
+#endif
+
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-coarsening" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Coarsening of the HMatrix\n");
+    settings.coarsening = 1;
+  }
+
+  /* Validate the detection of null rows and columns */
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-val-null" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Validate the detection of null rows and columns\n");
+    settings.validateNullRowCol = 1;
+  }
+
+  /* Validation of the Rk compression (with SVD, ACA, ...) */
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-val" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Validate the rk-matrices after compression \n");
+    settings.validateCompression = 1;
+  }
+  if (MpfArgGetDouble( argc, *argv, 1, "--hmat-val-threshold", &settings.validationErrorThreshold )) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Error threshold for the compression validation  : %e\n", settings.validationErrorThreshold);
+  }
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-dump-trace" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Dump trace at the end of the algorithms (depends on the runtime)\n");
+    settings.dumpTrace = 1;
+  }
+
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-val-rerun" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] For blocks above error threshold, re-run the compression algorithm \n");
+    settings.validationReRun = 1;
+  }
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-val-dump" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] For blocks above error threshold, dump the faulty block to disk\n");
+    settings.validationDump = 1;
+  }
+
+  hmat_set_parameters(&settings);
+
+  mpf_hmat_settings.progress.update = update_progress;
+  hmat_initialized=1;
+#else
+  SETERRQ(1, "HMatrix solver not available");
+#endif
+
 
   /* ---------------------------------- */
   /* -- Gestion du solveur CHAMELEON -- */

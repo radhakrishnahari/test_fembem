@@ -53,7 +53,7 @@ int computeCoordCylinderMain(int i, double *coord) {
     angleStep=sqrt(zStep*2.*M_PI/radius) ;
     meshStep=zStep*2.*M_PI/angleStep ;
 
-    nbPtsLoop=floor(2.*M_PI/angleStep) ;
+    nbPtsLoop=floor(2.*M_PI/angleStep) ; // Used to write VTK file
   }
 
   theta = (double)i * angleStep ;
@@ -111,7 +111,7 @@ int computeCoordCylinderDetail(int i, double *coord) {
     angleStep = sqrt(zStep*2.*M_PI/radiusD) ;
     meshStepDetail = zStep*2.*M_PI/angleStep ;
 
-    nbPtsLoopDetail=floor(2.*M_PI/angleStep) ;
+    nbPtsLoopDetail=floor(2.*M_PI/angleStep) ; // Used to write VTK file
   }
 
   /* Le detail est oriente selon y, perpendiculaire au cylindre principal, a mi-hauteur */
