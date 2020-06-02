@@ -68,7 +68,7 @@ int testHCHAMELEON(void) {
 	default:break;
 	}
     }
-    // Assembly driven by chameleon and using the callback HCHAMELEON_build_callback_FEMBEM() defined above
+  // Assembly driven by chameleon
     HCHAM_desc_t hdescA;
     HCHAMELEON_generate_matrix( chameleonType, NB, dims, &hdescA, hi );
     temps_final = getTime ();

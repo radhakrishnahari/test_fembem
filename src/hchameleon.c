@@ -1,9 +1,13 @@
+#if defined(HAVE_MKL_H)
+#include <mkl.h>
+#else
+#include <lapacke.h>
+#endif
 #include "main.h"
 
 #if defined(HAVE_CHAMELEON) && defined(HAVE_HMAT)
 
 #include <coreblas.h>
-#include <lapacke.h>
 #include <pthread.h>
 
 /**
