@@ -48,10 +48,14 @@ int printHelp() {
        #ifdef HAVE_CHAMELEON
          "     -gemvchameleon: gemv CHAMELEON.\n"
          "     -solvechameleon: solve CHAMELEON.\n"
+       #else
+         "     CHAMELEON solver support not available.\n"
+       #endif
+       #ifdef CHAMELEON_USE_HMAT
          "     -gemvhchameleon: gemv H-CHAMELEON.\n"
          "     -solvehchameleon: solve H-CHAMELEON.\n"
        #else
-         "     CHAMELEON solver support not available.\n"
+         "     H-CHAMELEON solver support not available.\n"
        #endif
        #ifdef HAVE_HLIBPRO
          "     -gemvhlibpro: gemv HLIBPRO.\n"

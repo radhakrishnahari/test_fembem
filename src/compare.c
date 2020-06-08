@@ -32,14 +32,14 @@ int computeRelativeError(void *sol, void *ref, double *eps) {
     normRef[1]   = 0.;
     for (i=0 ; i<nbPts*nbRHS ; i++) {
       if (complexALGO) {
-	frobenius_update( normDelta, normDelta+1, (z_sol[i].r - z_ref[i].r) );
-	frobenius_update( normDelta, normDelta+1, (z_sol[i].i - z_ref[i].i) );
+        frobenius_update( normDelta, normDelta+1, (z_sol[i].r - z_ref[i].r) );
+        frobenius_update( normDelta, normDelta+1, (z_sol[i].i - z_ref[i].i) );
 
-	frobenius_update( normRef, normRef+1, z_ref[i].r );
-	frobenius_update( normRef, normRef+1, z_ref[i].i );
+        frobenius_update( normRef, normRef+1, z_ref[i].r );
+        frobenius_update( normRef, normRef+1, z_ref[i].i );
       } else {
-	frobenius_update( normDelta, normDelta+1, (d_sol[i] - d_ref[i]) );
-	frobenius_update( normRef, normRef+1, d_ref[i] );
+        frobenius_update( normDelta, normDelta+1, (d_sol[i] - d_ref[i]) );
+        frobenius_update( normRef, normRef+1, d_ref[i] );
       }
     }
     if ( normDelta[1] == 0. ) {/* To handle correctly the case where both vectors are null */
@@ -47,7 +47,7 @@ int computeRelativeError(void *sol, void *ref, double *eps) {
     }
     else {
       *eps = (normDelta[0] * sqrt( normDelta[1] ) )
-	/  (normRef[0]   * sqrt( normRef[1]   ) );
+          /  (normRef[0]   * sqrt( normRef[1]   ) );
     }
   }
 

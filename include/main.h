@@ -436,20 +436,18 @@ int CHAMELEON_generate_matrix( cham_flttype_t flttype, int NB, int PQ[2],
 			       CHAM_desc_t     **descA );
 int CHAMELEON_destroy_matrix( CHAM_desc_t *descA );
 #endif
-#ifdef HAVE_HMAT
 
-#ifdef HAVE_CHAMELEON
+#ifdef CHAMELEON_USE_HMAT
 struct HCHAM_desc_s;
 typedef struct HCHAM_desc_s HCHAM_desc_t;
 
 struct HCHAM_desc_s {
-    CHAM_desc_t                 *super;
-    hmat_cluster_tree_t        **clusters;
-    hmat_admissibility_t        *admissibilityCondition;
-    hmat_interface_t            *hi;
-    bool                         multi_cluster;
-    hmat_matrix_t               *hmatrix;
-    int                         *perm;
+  CHAM_desc_t                 *super;
+  hmat_cluster_tree_t        **clusters;
+  hmat_admissibility_t        *admissibilityCondition;
+  hmat_interface_t            *hi;
+  hmat_matrix_t               *hmatrix;
+  int                         *perm;
 };
 
 int         HCHAMELEON_generate_matrix( cham_flttype_t flttype, int NB, int PQ[2],
@@ -463,6 +461,7 @@ void         HCHAMELEON_lapmr( char forward, char trans, int nrhs,
 			       char *Bptr );
 #endif
 
+#ifdef HAVE_HMAT
 struct HMAT_desc_s;
 typedef struct HMAT_desc_s HMAT_desc_t;
 

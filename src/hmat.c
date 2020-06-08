@@ -408,7 +408,7 @@ void computeDenseBlockFEMBEM_Cprec(int *LigInf, int *LigSup, int *ColInf, int *C
 /* ================================================================================== */
 #ifdef HAVE_HMAT
 HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
-    
+
   HMAT_desc_t *hdesc = MpfCalloc( 1, sizeof(HMAT_desc_t) );
 
   /* Create a cluster tree with a clustering algorithm */
@@ -417,7 +417,7 @@ HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
 
   if (use_hmat_shuffle) {
     clustering = hmat_create_shuffle_clustering( hmat_create_clustering_median(),
-						 divider_min, divider_max );
+                                                 divider_min, divider_max );
     ct_builder = hmat_create_cluster_tree_builder( clustering );
   }
   else if ( use_ntiles_rec ) {
@@ -434,10 +434,10 @@ HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
     hmat_set_clustering_divider(clustering, divider);
     ct_builder = hmat_create_cluster_tree_builder( clustering );
   }
-    
+
   double *points = testedModel==_bem ? createCylinder() : createPipe();
   hmat_cluster_tree_t *cluster_tree = hmat_create_cluster_tree_from_builder( points, 3, nbPts,
-									     ct_builder );
+                                                                             ct_builder );
   MpfFree(points); points=NULL;
   hmat_delete_cluster_tree_builder( ct_builder );
 
@@ -487,7 +487,7 @@ HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
 }
 
 void HMAT_destroy_matrix( hmat_interface_t *hi,
-			  HMAT_desc_t      *hdesc )
+                          HMAT_desc_t      *hdesc )
 {
   /* Destroys the HMAT structure */
   if (hdesc) {

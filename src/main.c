@@ -97,6 +97,7 @@ int main(int argc, char **argv) {
       break;
     case _gemvHCHAMELEON:
     case _solveHCHAMELEON:
+      mpf_hmat_settings.engine = mpf_hmat_seq;
       ierr = init_hmat_interface(); CHKERRQ(ierr);
       break;
     case _undefined:
@@ -210,7 +211,7 @@ int main(int argc, char **argv) {
   }
 
   if (useDetail == 1) {
-    //ici on est sur que lambda est initialise, ce dont on a besoin 
+    //ici on est sur que lambda est initialise, ce dont on a besoin
     // pour le setting de
     ierr = initCylinderDetail(&argc, &argv) ; CHKERRQ(ierr) ;
   }

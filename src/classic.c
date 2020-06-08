@@ -42,20 +42,20 @@ int produitClassiqueBEM(int ffar, void *sol, MPI_Comm myComm) {
     /* Boucle sur les lignes */
     for (i=myProc ; i<nbPtsBEM ; i+=nbProcs) {
       ierr=computeCoordCylinder(i, &(coord_i[0])) ; CHKERRA(ierr);
-        ierr=computeKernelBEM(&(coord_i[0]), &(coord_j[0]), i==j, &Aij) ;
-        if (complexALGO) {
-          for (k=0 ; k<nbRHS ; k++) {
+      ierr=computeKernelBEM(&(coord_i[0]), &(coord_j[0]), i==j, &Aij) ;
+      if (complexALGO) {
+        for (k=0 ; k<nbRHS ; k++) {
 #pragma omp atomic
-            z_sol[i+k*nbPts].r += Aij.r * z_rhs[j+k*nbPts].r - Aij.i * z_rhs[j+k*nbPts].i ;
+          z_sol[i+k*nbPts].r += Aij.r * z_rhs[j+k*nbPts].r - Aij.i * z_rhs[j+k*nbPts].i ;
 #pragma omp atomic
-            z_sol[i+k*nbPts].i += Aij.r * z_rhs[j+k*nbPts].i + Aij.i * z_rhs[j+k*nbPts].r ;
-          }
-        } else {
-          for (k=0 ; k<nbRHS ; k++) {
-#pragma omp atomic
-            d_sol[i+k*nbPts] += Aij.r * d_rhs[j+k*nbPts] ;
-          }
+          z_sol[i+k*nbPts].i += Aij.r * z_rhs[j+k*nbPts].i + Aij.i * z_rhs[j+k*nbPts].r ;
         }
+      } else {
+        for (k=0 ; k<nbRHS ; k++) {
+#pragma omp atomic
+          d_sol[i+k*nbPts] += Aij.r * d_rhs[j+k*nbPts] ;
+        }
+      }
     } /* for (i=0 */
 #pragma omp atomic
     jg+=sparseRHS ;
