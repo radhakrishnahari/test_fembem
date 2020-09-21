@@ -10,6 +10,8 @@
 #include <coreblas.h>
 #include <pthread.h>
 
+static FILE *rankfile = NULL;
+
 /**
  * Detect if the tile is local or not
  */
@@ -412,6 +414,57 @@ hmat_info_t HCHAMELEON_getinfo( HCHAM_desc_t *hdesc )
                  MPI_UNSIGNED_LONG, MPI_SUM, MPI_COMM_WORLD );
 
   return ginfo;
+}
+
+static int
+HCHAMELEON_map_getrank( const CHAM_desc_t *desc,
+			cham_uplo_t uplo, int m, int n,
+			CHAM_tile_t *tile, void *op_args )
+{
+    size_t lr_size = -1;
+
+    switch( desc->dtyp ) {
+    case ChamComplexDouble:
+	lr_size = hmat_zcoefsize( tile->mat );
+	break;
+    case ChamComplexFloat:
+	lr_size = hmat_ccoefsize( tile->mat );
+	break;
+    case ChamRealDouble:
+	lr_size = hmat_dcoefsize( tile->mat );
+	break;
+    case ChamRealFloat:
+	lr_size = hmat_scoefsize( tile->mat );
+	break;
+    default:
+	fprintf( stderr, "ERROR: unknown data type to get compressed size\n" );
+    }
+
+    fprintf( rankfile, "%p;%p;%ld;%ld;%ld;%ld\n",
+	     op_args, tile, (long)m, (long)n,
+	     lr_size, (long)tile->m * (long)tile->n );
+
+    return 0;
+}
+
+void HCHAMELEON_getrank( HCHAM_desc_t *hdesc, char *name )
+{
+    cham_uplo_t uplo = symMatSolver ? ChamLower : ChamUpperLower;
+    char *rankfilename;
+
+    asprintf( &rankfilename, "initial_size_%s.csv", name );
+    rankfile = fopen( rankfilename, "w" );
+    free(rankfilename);
+
+    fprintf( rankfile, "matrix_ptr;tile_ptr;tile_m;tile_n;tile_lrsze;tile_frsze\n" );
+
+    CHAMELEON_map_Tile( uplo, hdesc->super,
+			HCHAMELEON_map_getrank, hdesc->hi );
+
+    fclose( rankfile );
+    rankfile = NULL;
+	
+    return;
 }
 
 void HCHAMELEON_lapmr( char forward, char trans, int nrhs,

@@ -79,6 +79,7 @@ int testHCHAMELEON(void) {
   // Assembly driven by chameleon
   HCHAM_desc_t hdescA;
   HCHAMELEON_generate_matrix( chameleonType, NB, dims, &hdescA, hi );
+  HCHAMELEON_getrank( &hdescA, "A" );
   temps_final = getTime ();
   temps_cpu = temps_final - temps_initial ;
 
@@ -124,8 +125,10 @@ int testHCHAMELEON(void) {
 	{
 	    HCHAM_desc_t hdescB;
 	    HCHAMELEON_generate_matrix( chameleonType, NB, dims, &hdescB, hi );
+	    HCHAMELEON_getrank( &hdescB, "B" );
 	    HCHAM_desc_t hdescC;
 	    HCHAMELEON_generate_matrix( chameleonType, NB, dims, &hdescC, hi );
+	    HCHAMELEON_getrank( &hdescC, "C" );
 
 	    /* ===================================================================================== */
 	    /* Appelle le produit mat.vec : A.rhs -> solHMAT */

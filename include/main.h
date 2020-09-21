@@ -456,6 +456,7 @@ int         HCHAMELEON_generate_matrix( cham_flttype_t flttype, int NB, int PQ[2
 					hmat_interface_t *hi );
 int          HCHAMELEON_destroy_matrix( HCHAM_desc_t *hdescA );
 hmat_info_t  HCHAMELEON_getinfo( HCHAM_desc_t *hdesc );
+void         HCHAMELEON_getrank( HCHAM_desc_t *hdesc, char *name );
 CHAM_desc_t *HCHAMELEON_uncompress_matrix( HCHAM_desc_t *hdesc );
 void         HCHAMELEON_lapmr( char forward, char trans, int nrhs,
 			       HCHAM_desc_t *hdesc,
