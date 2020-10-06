@@ -9,10 +9,8 @@ int testHMAT(void) {
   double temps_initial, temps_final, temps_cpu, eps ;
   size_t vectorSize = (size_t)nbPts*nbRHS*(complexALGO?2:1);
 
-  hmat_settings_t settings;
-  hmat_get_parameters(&settings);
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAssemblyAccuracy = %.4e \n", settings.assemblyEpsilon) ;
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HRecompressionAccuracy = %.4e \n", settings.recompressionEpsilon);
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAcaAccuracy = %.4e \n", mpf_hmat_settings.acaEpsilon);
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HRecompressionAccuracy = %.4e \n", mpf_hmat_settings.epsilon);
 
   // String to append to the timer printed when doing asynchronous computation
   char *postfix_async = hmat_get_sync_exec() ? "" : "_submission";
@@ -298,7 +296,7 @@ _refineLoop: // Iterative Refinement loop
         ierr = computeVecNorm(solCLA_orig, &normRes); CHKERRQ(ierr);
         Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Residual_%d = %.4e \n", nbIter, normRes/normOrig);
         // Test if convergence is achieved or if iteration number is too large
-        if (normRes/normOrig < settings.assemblyEpsilon/10 || nbIter > 20) {
+        if (normRes/normOrig < mpf_hmat_settings.acaEpsilon/10 || nbIter > 20) {
           // TODO stop the computation if the residual norm increases
           Mpf_printf(MPI_COMM_WORLD, "\n") ;
           Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> NbIterRefinement = %d \n", nbIter);

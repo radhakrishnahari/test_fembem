@@ -306,8 +306,16 @@ struct mpf_hmat_settings_t {
   hmat_factorization_t factorization_type;
   hmat_progress_t progress;
   int l0size;
+  hmat_compress_t compressionMethod;
+  double epsilon;
+  double acaEpsilon;
 };
 _EXTERN_TEST_FEMBEM_ struct mpf_hmat_settings_t mpf_hmat_settings;
+struct mpf_hmat_create_compression_args_t {
+  int method;
+  double threshold;
+  const void * output;
+};
 #endif
 
 #if !(defined (_WIN32)) /* It's a UNIX system, I know this ! */
@@ -416,5 +424,6 @@ double time_interval_in_seconds(Time t1, Time t2);
 void simpleToDouble(void *data, size_t n) ;
 void doubleToSimple(void *data, size_t n) ;
 int hmat_get_sync_exec(void) ;
+void mpf_hmat_compression(struct mpf_hmat_create_compression_args_t *);
 int SCAB_Init(int* argc, char*** argv) ;
 int SCAB_Exit(int* argc, char** argv) ;

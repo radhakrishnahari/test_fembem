@@ -452,6 +452,8 @@ HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
   //  hmat_admissibility_t *admissibilityCondition = hmat_create_admissibility_standard(3.0);
   hmat_matrix_t* hmatrix = hi->create_empty_hmatrix_admissibility(cluster_tree, cluster_tree, symMatSolver, admissibilityCondition);
 
+  hi->set_low_rank_epsilon(hmatrix, mpf_hmat_settings.epsilon);
+
 #ifdef HMAT_PARALLEL
   struct hmat_parallel_interface_t pi;
   hmat_parallel_interface(hi, &pi);
@@ -460,12 +462,18 @@ HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
 #endif
 
   /* Assembly the Matrix */
+  struct mpf_hmat_create_compression_args_t compression_ctx;
+  compression_ctx.method = mpf_hmat_settings.compressionMethod;
+  compression_ctx.threshold = mpf_hmat_settings.acaEpsilon;
+  mpf_hmat_compression(&compression_ctx);
+
   hmat_assemble_context_t ctx;
   hmat_assemble_context_init(&ctx);
   ctx.progress = &mpf_hmat_settings.progress;
   ctx.progress->user_data = (void*)MPI_COMM_WORLD;
   ctx.factorization = hmat_factorization_none;
   ctx.lower_symmetric = symMatSolver;
+  ctx.compression = (hmat_compression_algorithm_t*) compression_ctx.output;
   if (use_simple_assembly) {
     ctx.simple_compute = interactionKernel;
   } else {
@@ -477,12 +485,14 @@ HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
   ctx.user_context = myCtx;
   hi->assemble_generic(hmatrix, &ctx);
 
+  hmat_delete_compression(ctx.compression);
+
   hdesc->clustering = clustering;
   hdesc->cluster_tree = cluster_tree;
   hdesc->admissibilityCondition = admissibilityCondition;
   hdesc->myCtx = myCtx;
   hdesc->hmatrix = hmatrix;
-  
+
   return hdesc;
 }
 

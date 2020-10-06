@@ -1,7 +1,7 @@
 #include "main.h"
 #include <fenv.h>
 
-/*! \brief Runs the test of H-matrices : gemv, solve
+/*! \brief Runs the test of H-chameleon matrices : gemv, solve
  */
 int testHCHAMELEON(void) {
 #if defined(HAVE_CHAMELEON) && defined(CHAMELEON_USE_HMAT)
@@ -9,13 +9,11 @@ int testHCHAMELEON(void) {
   double temps_initial, temps_final, temps_cpu, eps;
   size_t vectorSize = (size_t)nbPts * nbRHS * (complexALGO ? 2 : 1);
 
-  hmat_settings_t settings;
-  hmat_get_parameters(&settings);
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAssemblyAccuracy = %.4e \n", settings.assemblyEpsilon) ;
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HRecompressionAccuracy = %.4e \n", settings.recompressionEpsilon);
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAcaAccuracy = %.4e \n", mpf_hmat_settings.acaEpsilon) ;
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HRecompressionAccuracy = %.4e \n", mpf_hmat_settings.epsilon);
 
   //feenableexcept (FE_INVALID|FE_DIVBYZERO|FE_OVERFLOW) ;
-  hmat_set_worker_index_function(RUNTIME_thread_rank);
+  hmat_set_worker_index_function((int (*)(void))RUNTIME_thread_rank);
 
   ierr = MPI_Comm_rank(MPI_COMM_WORLD, &rank); CHKERRQ(ierr);
 
@@ -295,7 +293,7 @@ int testHCHAMELEON(void) {
         Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
         ierr=computeRelativeError(solCLA, rhs, &eps) ; CHKERRQ(ierr) ;
         Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> ForwardError = %.4e \n", eps);
-        Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> ScaledForwardError = %.4e \n", eps / settings.assemblyEpsilon );
+        Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> ScaledForwardError = %.4e \n", eps / mpf_hmat_settings.acaEpsilon );
       }
       break ;
     default:

@@ -31,12 +31,16 @@ HCHAMELEON_build_callback_FEMBEM( const CHAM_desc_t *desc,
                                   CHAM_tile_t *tile, void *op_args )
 {
   contextTestFEMBEM       ctx_fembem;
+  struct mpf_hmat_create_compression_args_t compression_ctx;
   hmat_assemble_context_t ctx_assembly;
   hmat_matrix_t *hmatrix;
   HCHAM_desc_t  *hdesc = (HCHAM_desc_t*)op_args;
 
   /* fprintf(stderr, "I'm initializing (%d, %d)\n", m, n ); */
 
+  compression_ctx.method = mpf_hmat_settings.compressionMethod;
+  compression_ctx.threshold = mpf_hmat_settings.acaEpsilon;
+  mpf_hmat_compression(&compression_ctx);
   /**
      * Initialize the assembly context
      */
@@ -46,6 +50,8 @@ HCHAMELEON_build_callback_FEMBEM( const CHAM_desc_t *desc,
 
   ctx_assembly.factorization   = hmat_factorization_none;
   ctx_assembly.lower_symmetric = ( m == n ) ? symMatSolver : 0;
+
+  ctx_assembly.compression = (hmat_compression_algorithm_t*) compression_ctx.output;
 
   /* if ( use_simple_assembly ) { */
   ctx_assembly.simple_compute = interactionKernel;
@@ -69,6 +75,8 @@ HCHAMELEON_build_callback_FEMBEM( const CHAM_desc_t *desc,
   tile->format = CHAMELEON_TILE_HMAT;
   tile->mat    = hmatrix;
 
+  hmat_delete_compression(ctx_assembly.compression);
+
   return 0;
 }
 
@@ -77,7 +85,6 @@ HCHAM_desc_t     *hdescA,
 hmat_interface_t *hi )
 {
   CHAM_desc_t *descA;
-  hmat_clustering_algorithm_t *clustering = NULL;
   hmat_cluster_tree_builder_t *ct_builder;
   hmat_admissibility_param_t admissibility_param;
   hmat_cluster_tree_t **clusters;
@@ -134,19 +141,14 @@ hmat_interface_t *hi )
   hmat_delete_clustering( ntd_clustering );
   hmat_delete_clustering( med_clustering );
 
-  if ( clustering != NULL ) {
-    hmat_delete_clustering( clustering );
-  }
-
   /**
      * Create the cluster tree
      *   We exploit the fact that row and column distributions are
      *   identical to initialize only on rows.
      */
   hdescA->perm = (int *)MpfCalloc( descA->lm, sizeof(int) );
-  /* hmat_cluster_info_t *info = MpfCalloc( 1, sizeof(hmat_cluster_info_t) ); */
-  hmat_cluster_tree_t *main_cluster;
-  main_cluster = (hmat_cluster_tree_t *) hmat_create_cluster_tree_from_builder( points, 3, nbPts,
+
+  hmat_cluster_tree_t *main_cluster = (hmat_cluster_tree_t *) hmat_create_cluster_tree_from_builder( points, 3, nbPts,
                                                                                 ct_builder );
 
   /* Let's copy the permutation array as we need it in fortran numbering for th permutation */
@@ -171,6 +173,8 @@ hmat_interface_t *hi )
                                                             main_cluster,
                                                             symMatSolver,
                                                             hdescA->admissibilityCondition );
+
+  hi->set_low_rank_epsilon(hdescA->hmatrix, mpf_hmat_settings.epsilon);
 
   for( i=0; i < descA->lm; i++ ) {
     hdescA->perm[i]++;

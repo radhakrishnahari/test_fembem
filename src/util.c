@@ -294,7 +294,11 @@ static int MpfArgFindName(int argc, char **argv, const char *name ) {
   int  i;
 
   for (i=0; i<argc; i++) {
-    if (strcmp( argv[i], name ) == 0) return i;
+    // Skip the initial(s) '-'
+    char *argv_i=argv[i];
+    while (argv_i && argv_i[0]!=0 && argv_i[0]=='-') argv_i++;
+    while (name && name[0]!=0 && name[0]=='-') name++;
+    if (strcmp( argv_i, name ) == 0) return i;
   }
   return -1;
 }
@@ -768,6 +772,28 @@ static void update_progress(hmat_progress_t * ctx) {
   MPI_Comm comm = (MPI_Comm)((intptr_t)(ctx->user_data));
   Mpf_progressBar(comm, ctx->current, ctx->max);
 }
+/* ================================================================================== */
+void mpf_hmat_compression(struct mpf_hmat_create_compression_args_t *args) {
+  // Compression algorithm
+  switch (args->method) {
+    case hmat_compress_svd:
+      args->output = hmat_create_compression_svd(args->threshold);
+      break;
+    case hmat_compress_aca_full:
+      args->output = hmat_create_compression_aca_full(args->threshold);
+      break;
+    case hmat_compress_aca_partial:
+      args->output = hmat_create_compression_aca_partial(args->threshold);
+      break;
+    case hmat_compress_aca_plus:
+      args->output = hmat_create_compression_aca_plus(args->threshold);
+      break;
+    case hmat_compress_aca_random:
+      args->output = hmat_create_compression_aca_random(args->threshold);
+      break;
+    default: SETWARN(1, "unknown compression method");
+  }
+}
 #endif
 /* ================================================================================== */
 static int MPI_MUST_DIE=0 ;
@@ -811,7 +837,11 @@ int SCAB_Init(int* argc, char*** argv) {
   hmat_settings_t settings;
   hmat_get_parameters(&settings);
 
+  memset(&mpf_hmat_settings, 0, sizeof(mpf_hmat_settings));
   mpf_hmat_settings.factorization_type = hmat_factorization_none;
+  mpf_hmat_settings.acaEpsilon = 1e-3;
+  mpf_hmat_settings.compressionMethod = hmat_compress_aca_plus;
+  mpf_hmat_settings.epsilon = 1e-3;
   if(strcmp(hmat_get_version(), HMAT_VERSION))
     Mpf_printf(MPI_COMM_WORLD, "***\n*** hmat version %s (compiled with version %s)\n", hmat_get_version(), HMAT_VERSION);
   else
@@ -820,24 +850,28 @@ int SCAB_Init(int* argc, char*** argv) {
   hmat_get_build_date(&d, &t);
   Mpf_printf(MPI_COMM_WORLD,"*** Built on %s at %s\n***\n", d, t);
 
-  if (MpfArgGetDouble( argc, *argv, 1, "--hmat-eps-assemb" , &settings.assemblyEpsilon  )) {
-    Mpf_printf(MPI_COMM_WORLD,"[HMat] Compression epsilon: %e\n", settings.assemblyEpsilon );
+  if (MpfArgGetDouble( argc, *argv, 1, "--hmat-eps-assemb" , &mpf_hmat_settings.acaEpsilon  )) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Compression epsilon: %e\n", mpf_hmat_settings.acaEpsilon );
   }
-  if (MpfArgGetDouble( argc, *argv, 1, "--hmat-eps-recompr" , &settings.recompressionEpsilon  )) {
-    Mpf_printf(MPI_COMM_WORLD,"[HMat] Recompression epsilon: %e\n", settings.recompressionEpsilon );
+  if (MpfArgGetDouble( argc, *argv, 1, "--hmat-eps-recompr" , &mpf_hmat_settings.epsilon  )) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Recompression epsilon: %e\n", mpf_hmat_settings.epsilon );
   }
 
   if (MpfArgHasName( argc, *argv, 1, "--hmat-svd" ) > 0) {
     Mpf_printf(MPI_COMM_WORLD,"[HMat] Using SVD compression\n");
-    settings.compressionMethod = hmat_compress_svd;
+    mpf_hmat_settings.compressionMethod = hmat_compress_svd;
   }
   if (MpfArgHasName( argc, *argv, 1, "--hmat-aca-partial" ) > 0) {
     Mpf_printf(MPI_COMM_WORLD,"[HMat] Using ACA with partial pivoting\n");
-    settings.compressionMethod = hmat_compress_aca_partial;
+    mpf_hmat_settings.compressionMethod = hmat_compress_aca_partial;
   }
   if (MpfArgHasName( argc, *argv, 1, "--hmat-aca-full" ) > 0) {
     Mpf_printf(MPI_COMM_WORLD,"[HMat] Using ACA with full pivoting\n");
-    settings.compressionMethod = hmat_compress_aca_full;
+    mpf_hmat_settings.compressionMethod = hmat_compress_aca_full;
+  }
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-aca-plus" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Using ACA+\n");
+    mpf_hmat_settings.compressionMethod = hmat_compress_aca_plus;
   }
 
   if (MpfArgHasName( argc, *argv, 1, "--hmat-lu" ) > 0) {
