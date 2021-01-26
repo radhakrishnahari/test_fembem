@@ -79,7 +79,13 @@ int testCHAMELEON(void) {
                                     nbPts, nbRHS, 1, np ); CHKERRQ(ierr);
 
       /* Compute the mat.vec product A.rhs -> solCHAM */
+      if ( generate_traces ) {
+        CHAMELEON_Enable( CHAMELEON_PROFILING_MODE );
+      }
       CHAMELEON_gemm_Tile( descA, descX, descY );
+      if ( generate_traces ) {
+        CHAMELEON_Disable( CHAMELEON_PROFILING_MODE );
+      }
 
       temps_final = getTime ();
       temps_cpu = temps_final - temps_initial ;
@@ -117,6 +123,9 @@ int testCHAMELEON(void) {
       /* Factorize the CHAMELEON Matrix */
       /* ===================================================================================== */
       Mpf_printf(MPI_COMM_WORLD, "\n\n**** Factorizing CHAMELEON Mat...\n") ;
+      if ( generate_traces ) {
+        CHAMELEON_Enable( CHAMELEON_PROFILING_MODE );
+      }
       temps_initial = getTime ();
       if (symMatSolver) {
         ierr = CHAMELEON_sytrf_Tile (ChamLower, descA); CHKERRQ(ierr);
@@ -125,6 +134,9 @@ int testCHAMELEON(void) {
       }
       temps_final = getTime ();
       temps_cpu = temps_final - temps_initial ;
+      if ( generate_traces ) {
+        CHAMELEON_Disable( CHAMELEON_PROFILING_MODE );
+      }
       if ( verboseTest ) {
         void *lapackA = (void*)MpfCalloc( nbPts * nbPts, sizeof(D_type) ) ; CHKPTRQ(lapackA);
 

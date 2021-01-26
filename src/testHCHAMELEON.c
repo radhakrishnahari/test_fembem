@@ -150,7 +150,13 @@ int testHCHAMELEON(void) {
                                     nbPts, nbRHS, dims[0], dims[1] ); CHKERRQ(ierr);
 
       /* Compute the mat.vec product A.rhs -> solCHAM */
+      if ( generate_traces ) {
+        CHAMELEON_Enable( CHAMELEON_PROFILING_MODE );
+      }
       CHAMELEON_gemm_Tile( hdescA.super, descX, descY );
+      if ( generate_traces ) {
+        CHAMELEON_Disable( CHAMELEON_PROFILING_MODE );
+      }
 
       /* convert back to lapack format */
       ierr = CHAMELEON_Desc2Lap( ChamUpperLower, descY, solCHAM, nbPts ); CHKERRQ(ierr);
@@ -197,7 +203,7 @@ int testHCHAMELEON(void) {
       /* ===================================================================================== */
       Mpf_printf(MPI_COMM_WORLD, "\n\n**** Factorizing H-CHAMELEON...\n") ;
       if ( generate_traces ) {
-        CHAMELEON_Enable(CHAMELEON_PROFILING_MODE);
+        CHAMELEON_Enable( CHAMELEON_PROFILING_MODE );
       }
       temps_initial = getTime ();
       if ( symMatSolver ) {
@@ -208,7 +214,7 @@ int testHCHAMELEON(void) {
       temps_final = getTime ();
       temps_cpu = temps_final - temps_initial ;
       if ( generate_traces ) {
-        CHAMELEON_Disable(CHAMELEON_PROFILING_MODE);
+        CHAMELEON_Disable( CHAMELEON_PROFILING_MODE );
       }
       Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuFacto = %f \n", temps_cpu) ;
 
