@@ -272,6 +272,7 @@ int main(int argc, char **argv) {
   /* Setting remaining variables */
   if (sparseRHS == -1) {
     sparseRHS=(double)nbPts/80./log10((double)nbPts) ;
+    if (sparseRHS<1) sparseRHS = 1;
     Mpf_printf(MPI_COMM_WORLD, "Setting sparseRHS = %d\n", sparseRHS) ;
   }
 
@@ -311,6 +312,7 @@ int main(int argc, char **argv) {
   Mpf_printf(MPI_COMM_WORLD, "\ntest_FEMBEM : end of computation\n");
   
   ierr=SCAB_Exit(&argc, argv) ;
-  
+  if (rhs) MpfFree(rhs) ; rhs=NULL;
+
   return ierr ;
 }

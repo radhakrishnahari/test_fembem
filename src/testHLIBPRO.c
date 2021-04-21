@@ -250,7 +250,7 @@ int testHLIBPRO(void) {
       temps_initial = getTime ();
 
       acc = hlib_acc_fixed_eps( recompressionEpsilon );
-      hlib_linearoperator_t hfacto;
+      hlib_linearoperator_t hfacto=NULL;
       switch(factorization_type){
         case hmat_factorization_ldlt:
           hfacto = hlib_matrix_ldl_inv( hmatrix, acc, & info ); CHECK_INFO;

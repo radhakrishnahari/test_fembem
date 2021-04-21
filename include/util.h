@@ -1,5 +1,5 @@
 #pragma once
-
+#include "config.h"
 #include <stdarg.h>
 #include <string.h>
 #include <stdio.h>
@@ -131,8 +131,11 @@ typedef struct {
   int i ;
   /*! \brief Column position */
   int j ;
-  /*! \brief Value */
-  C_type v;
+  union {
+    float _Complex cv;
+    /*! \brief Value */
+    C_type v;
+  };
 } CnonZero;
 /**************************************************************************************/
 /*! \brief Double complex sparse type.
@@ -145,8 +148,11 @@ typedef struct {
   int i ;
   /*! \brief Column position */
   int j ;
-  /*! \brief Value */
-  Z_type v;
+  union {
+    double _Complex cv;
+    /*! \brief Value */
+    Z_type v;
+  };
 } ZnonZero;
 /**************************************************************************************/
 
@@ -300,7 +306,7 @@ _EXTERN_TEST_FEMBEM_ MPI_Datatype Mpf_mpitype[nbScalarType]
 enum mpf_hmat_engine { mpf_hmat_seq, mpf_hmat_starpu, mpf_hmat_toyrt };
 struct mpf_hmat_settings_t {
   /** hmat interfaces for all scalar types */
-  hmat_interface_t interfaces[4];
+  hmat_interface_t *interfaces[4];
   bool interface_initialized;
   enum mpf_hmat_engine engine;
   hmat_factorization_t factorization_type;

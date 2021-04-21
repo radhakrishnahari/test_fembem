@@ -31,7 +31,7 @@ int testHMAT(void) {
   Mpf_printf(MPI_COMM_WORLD, "\n**** Creating HMAT...\n") ;
 
   /* We use the hmat interface initialized in MPF (default is starpu, --hmat-seq or --hmat-toyrt to change it) */
-  hmat_interface_t *hi = &mpf_hmat_settings.interfaces[stype];
+  hmat_interface_t *hi = mpf_hmat_settings.interfaces[stype];
 
   // hmat_factorization_none mean the user did not chose a factorization so we
   // must choose one for him
@@ -391,7 +391,6 @@ _refineLoop: // Iterative Refinement loop
   /* Destroys the HMAT structure */
   hi->dump_info(hmatrix, "testHMAT_matrix");
   HMAT_destroy_matrix( hi, hdesc );
-  if (rhs) MpfFree(rhs) ; rhs=NULL ;
   if (solCLA) MpfFree(solCLA) ; solCLA=NULL ;
   hmat_tracing_dump("testHMAT_trace.json");
 

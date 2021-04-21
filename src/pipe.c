@@ -273,7 +273,7 @@ int createFemMatrix() {
 
 /* ============================================================================================================ */
 int computeKernelFEM(int i, int j, Z_type *kernel) {
-  ZnonZero z_cle={i, j, {0.,0.}};
+  ZnonZero z_cle={i, j, {0.}};
   ASSERTA(z_matComp_FEM);
   // Line 'i' begins at position ptr_ordered_FEM[i] and has size ptr_ordered_FEM[i+1]-ptr_ordered_FEM[i]
   ZnonZero *z_res = (ZnonZero*)bsearch(&z_cle, z_matComp_FEM+ptr_ordered_FEM[i], ptr_ordered_FEM[i+1]-ptr_ordered_FEM[i], sizeof(ZnonZero), compare_ZnonZero_Line);

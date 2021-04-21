@@ -1037,7 +1037,7 @@ int SCAB_Exit(int* argc, char** argv) {
   if (mpf_hmat_settings.interface_initialized) {
     int i;
     for(i = HMAT_SIMPLE_PRECISION; i <= HMAT_DOUBLE_COMPLEX; i++)
-      mpf_hmat_settings.interfaces[i].finalize();
+      mpf_hmat_settings.interfaces[i]->finalize();
     mpf_hmat_settings.interface_initialized=0;
   }
 #endif

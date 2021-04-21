@@ -44,7 +44,7 @@ int testHCHAMELEON(void) {
   Mpf_printf( MPI_COMM_WORLD, "\n**** Creating H-CHAMELEON...\n" );
 
   /* We use the hmat interface initialized in MPF (default is starpu, --hmat-seq or --hmat-toyrt to change it) */
-  hmat_interface_t *hi = &mpf_hmat_settings.interfaces[stype];
+  hmat_interface_t *hi = mpf_hmat_settings.interfaces[stype];
 
   // hmat_factorization_none mean the user did not chose a factorization so we
   // must choose one for him
@@ -305,7 +305,6 @@ int testHCHAMELEON(void) {
   /* ===================================================================================== */
 
   HCHAMELEON_destroy_matrix( &hdescA );
-  if (rhs) MpfFree(rhs) ; rhs=NULL ;
   if (solCLA) MpfFree(solCLA) ; solCLA=NULL ;
   hmat_tracing_dump("testHCHAMELEON_trace.json");
 
