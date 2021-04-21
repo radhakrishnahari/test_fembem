@@ -110,6 +110,38 @@ int testHCHAMELEON(void) {
   /* Switch on the various H-CHAMELEON tests */
   /* ===================================================================================== */
   switch(testedAlgo) {
+    case _gemmHCHAMELEON:
+	{
+	    HCHAM_desc_t hdescB;
+	    HCHAMELEON_generate_matrix( chameleonType, NB, dims, &hdescB, hi );
+	    HCHAM_desc_t hdescC;
+	    HCHAMELEON_generate_matrix( chameleonType, NB, dims, &hdescC, hi );
+
+	    /* ===================================================================================== */
+	    /* Appelle le produit mat.vec : A.rhs -> solHMAT */
+	    /* ===================================================================================== */
+	    Mpf_printf(MPI_COMM_WORLD, "\n**** Computing HMATxHMAT product...\n") ;
+
+	    temps_initial = getTime ();
+
+	    /* Compute the mat.vec product A.rhs -> solCHAM */
+	    if ( generate_traces ) {
+		CHAMELEON_Enable( CHAMELEON_PROFILING_MODE );
+	    }
+	    CHAMELEON_gemm_Tile( hdescA.super, hdescB.super, hdescC.super );
+	    if ( generate_traces ) {
+		CHAMELEON_Disable( CHAMELEON_PROFILING_MODE );
+	    }
+
+	    temps_final = getTime ();
+	    temps_cpu = temps_final - temps_initial;
+	    Mpf_printf( MPI_COMM_WORLD,"<PERFTESTS> TpsCpuGEMM = %f \n", temps_cpu );
+
+	    HCHAMELEON_destroy_matrix( &hdescB );
+	    HCHAMELEON_destroy_matrix( &hdescC );
+	}
+	break;
+
     case _gemvHCHAMELEON:
 
       /* ===================================================================================== */

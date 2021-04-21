@@ -43,6 +43,10 @@ int main(int argc, char **argv) {
     testedAlgo = _solveHLIBPRO ;
     printf("Testing : solve HLIBPRO.\n") ;
   }
+  if (MpfArgHasName(&argc, argv, 1, "-gemmhchameleon") > 0) {
+    testedAlgo = _gemmHCHAMELEON ;
+    printf("Testing : gemm H-CHAMELEON.\n") ;
+  }
   if (MpfArgHasName(&argc, argv, 1, "-gemvhchameleon") > 0) {
     testedAlgo = _gemvHCHAMELEON ;
     printf("Testing : gemv H-CHAMELEON.\n") ;
@@ -66,6 +70,7 @@ int main(int argc, char **argv) {
     case _solveHLIBPRO:
       break;
     case _gemvHCHAMELEON:
+    case _gemmHCHAMELEON:
     case _solveHCHAMELEON: // Add "--chameleon" in the command line if it is not yet there
       if (!MpfArgHasName(&argc, argv, 0, "--chameleon")) argv[argc++]="--chameleon";
       break;
@@ -96,6 +101,7 @@ int main(int argc, char **argv) {
       ierr=initHLIBPRO(&argc, &argv) ; CHKERRQ(ierr) ;
       break;
     case _gemvHCHAMELEON:
+    case _gemmHCHAMELEON:
     case _solveHCHAMELEON:
       mpf_hmat_settings.engine = mpf_hmat_seq;
       ierr = init_hmat_interface(); CHKERRQ(ierr);
@@ -301,6 +307,7 @@ int main(int argc, char **argv) {
       ierr = testHLIBPRO(); CHKERRQ(ierr);
       break;
     case _gemvHCHAMELEON:
+    case _gemmHCHAMELEON:
     case _solveHCHAMELEON:
       ierr = testHCHAMELEON(); CHKERRQ(ierr);
       break;

@@ -233,6 +233,7 @@ enum algo {
   _gemvHLIBPRO,
   _solveHLIBPRO,
   _gemvHCHAMELEON,
+  _gemmHCHAMELEON,
   _solveHCHAMELEON
 } ;
 
