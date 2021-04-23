@@ -43,6 +43,14 @@ int main(int argc, char **argv) {
     testedAlgo = _solveHLIBPRO ;
     printf("Testing : solve HLIBPRO.\n") ;
   }
+  if (MpfArgHasName(&argc, argv, 1, "-gemvhchameleon") > 0) {
+    testedAlgo = _gemvHCHAMELEON ;
+    printf("Testing : gemv H-CHAMELEON.\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "-solvehchameleon") > 0) {
+    testedAlgo = _solveHCHAMELEON ;
+    printf("Testing : solve H-CHAMELEON.\n") ;
+  }
   /* Check the test */
   switch(testedAlgo) {
     case _gemvHMAT:
@@ -56,6 +64,11 @@ int main(int argc, char **argv) {
       break;
     case _gemvHLIBPRO:
     case _solveHLIBPRO:
+      break;
+    case _gemvHCHAMELEON:
+    case _solveHCHAMELEON: // Add "--hchameleon" in the command line if it is not yet there
+      if (!MpfArgHasName(&argc, argv, 0, "--chameleon")) argv[argc++]="--chameleon";
+      if (!MpfArgHasName(&argc, argv, 0, "--hmat")) argv[argc++]="--hmat";
       break;
     case _undefined:
     default:
@@ -82,6 +95,9 @@ int main(int argc, char **argv) {
     case _gemvHLIBPRO:
     case _solveHLIBPRO:
       ierr=initHLIBPRO(&argc, &argv) ; CHKERRQ(ierr) ;
+      break;
+    case _gemvHCHAMELEON:
+    case _solveHCHAMELEON:
       break;
     case _undefined:
     default:
@@ -114,6 +130,18 @@ int main(int argc, char **argv) {
   if (MpfArgGetInt(&argc, argv, 1, "-nbpts", &nbPts)) {
     Mpf_printf(MPI_COMM_WORLD, "Reading nbPts = %d\n", nbPts) ;
   }
+  if (MpfArgHasName(&argc, argv, 1, "-ntilesrec") > 0) {
+    use_ntiles_rec = 1;
+    Mpf_printf(MPI_COMM_WORLD, "Clustering: NTiles recursive\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "-check_result") > 0) {
+    check_result = 1;
+    Mpf_printf(MPI_COMM_WORLD, "Check result activated\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "-traces") > 0) {
+    generate_traces = 1;
+    Mpf_printf(MPI_COMM_WORLD, "Generate traces activated\n") ;
+  }
 
   /* Nullify part of the FEM-EM interactions (used in initPipe) */
   if (MpfArgHasName(&argc, argv, 1, "--partial-fembem")) {
@@ -121,10 +149,10 @@ int main(int argc, char **argv) {
     Mpf_printf(MPI_COMM_WORLD, "Using partial interactions between BEM and FEM unknowns\n");
   }
 
-  /* --- Write a VTK file 'mesh.vtu' of the FEM mesh --- */
+  /* --- Write a VTK file 'mesh.vtu' of the mesh --- */
   if (MpfArgHasName(&argc, argv, 1, "--write-mesh")) {
     writeMesh=1;
-    Mpf_printf(MPI_COMM_WORLD, "Write a VTK file 'mesh.vtu' of the FEM mesh\n") ;
+    Mpf_printf(MPI_COMM_WORLD, "Write a VTK file 'mesh.vtu' of the mesh\n") ;
   }
 
   switch(testedModel){
@@ -269,6 +297,10 @@ int main(int argc, char **argv) {
     case _gemvHLIBPRO:
     case _solveHLIBPRO:
       ierr = testHLIBPRO(); CHKERRQ(ierr);
+      break;
+    case _gemvHCHAMELEON:
+    case _solveHCHAMELEON:
+      ierr = testHCHAMELEON(); CHKERRQ(ierr);
       break;
     default:
       SETERRQ(1, "Unknown algorithm=%d", testedAlgo);

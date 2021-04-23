@@ -15,7 +15,7 @@ int printHelp() {
          "     --new-rhs/--no-new-rhs: Use (or not) new way to compute RHS (old way was producing low rank RHS). Default is ON.\n"
          "     -lambda: Wavelength (for oscillatory kernels). Mutually exclusive with -ptsperlambda. Default lambda is set with 10 points per wavelength.\n"
          "     -ptsperlambda: Points per wavelength on the main cylinder (for oscillatory kernels). Default: 10.\n"
-         "     --write-mesh: Write a VTK file 'mesh.vtu' of the FEM mesh. Default is OFF.\n"
+         "     --write-mesh: Write a VTK file 'mesh.vtu' of the mesh. Default is OFF.\n"
          "     --compute_norm: Compute and display matrix norms during Hmat tests. Default: OFF.\n"
          "\n"
          "     BEM tests use a surfacic cylinder with an optionnal cylinder detail, defined with:\n"
@@ -48,6 +48,8 @@ int printHelp() {
        #ifdef HAVE_CHAMELEON
          "     -gemvchameleon: gemv CHAMELEON.\n"
          "     -solvechameleon: solve CHAMELEON.\n"
+         "     -gemvhchameleon: gemv H-CHAMELEON.\n"
+         "     -solvehchameleon: solve H-CHAMELEON.\n"
        #else
          "     CHAMELEON solver support not available.\n"
        #endif
@@ -92,7 +94,7 @@ int printHelp() {
          "\n"
        #endif
        #ifdef HAVE_CHAMELEON
-         "     Options for CHAMELEON tests\n"
+         "     Options for CHAMELEON and H-CHAMELEON tests\n"
          "     --chameleon-ngpus: Number of GPUs\n"
          "     --chameleon-ncpus: Number of CPUs\n"
          "     --chameleon-tile: Tile size\n"

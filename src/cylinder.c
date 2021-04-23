@@ -20,6 +20,12 @@ double radiusDetail = 0.02 ;
 /*! \brief Mesh step of the detail (average distance between two points) */
 double meshStepDetail ;
 
+/*! \brief Number of points per loops in the BEM mesh (main cylinder) */
+static int nbPtsLoop=0;
+
+/*! \brief Number of points per loops in the BEM mesh (detail cylinder) */
+static int nbPtsLoopDetail=0;
+
 /* ============================================================================================================ */
 /*! \brief Computes coordinates of point number 'i'
 
@@ -46,6 +52,8 @@ int computeCoordCylinderMain(int i, double *coord) {
     zStep=height/(double)nbPtsMain ;
     angleStep=sqrt(zStep*2.*M_PI/radius) ;
     meshStep=zStep*2.*M_PI/angleStep ;
+
+    nbPtsLoop=floor(2.*M_PI/angleStep) ;
   }
 
   theta = (double)i * angleStep ;
@@ -97,11 +105,13 @@ int computeCoordCylinderDetail(int i, double *coord) {
 
   if (angleStep == 0.) {
     /* zStep and angleStep are defined by :
-       angleStep*radius = zStep*nbPtsLoop (= meshStep)
-       angleStep*nbPtsLoop = 2.pi */
+       angleStep*radius = zStep*nbPtsLoopDetail (= meshStep)
+       angleStep*nbPtsLoopDetail = 2.pi */
     zStep = heightD/(double)(nbPts - nbPtsMain) ;
     angleStep = sqrt(zStep*2.*M_PI/radiusD) ;
     meshStepDetail = zStep*2.*M_PI/angleStep ;
+
+    nbPtsLoopDetail=floor(2.*M_PI/angleStep) ;
   }
 
   /* Le detail est oriente selon y, perpendiculaire au cylindre principal, a mi-hauteur */
@@ -120,6 +130,73 @@ double* createCylinder(void) {
   for (i = 0; i < nbPts; i++) {
     ierr=computeCoordCylinder(i, &(result[3*i]) ) ; CHKERRA(ierr) ;
   }
+
+  int rank;
+  ierr = MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+  if (rank==0 && writeMesh) {
+    FILE *fvtk=fopen("mesh.vtu", "w");
+    // VTK Header
+    fprintf(fvtk, "<?xml version=\"1.0\"?>\n");
+    fprintf(fvtk, "<VTKFile type=\"UnstructuredGrid\" version=\"0.1\" "
+                  "byte_order=\"LittleEndian\" compressor=\"vtkZLibDataCompressor\">\n");
+    fprintf(fvtk, "\t<UnstructuredGrid>\n");
+
+    int nbTria = 2*(nbPts-nbPtsLoop-nbPtsLoopDetail-1);
+    fprintf(fvtk, "\t\t<Piece NumberOfPoints=\"%d\" NumberOfCells=\"%d\">\n", nbPts, nbTria);
+    // Write the vertices
+    fprintf(fvtk, "\t\t\t<Points>\n");
+    fprintf(fvtk, "\t\t\t\t<DataArray type=\"Float32\""
+                  " NumberOfComponents=\"3\" format=\"ascii\">\n");
+    double* coord=result;
+    for (int iVtk = 0; iVtk < nbPts; iVtk++, coord+=3) {
+      fprintf(fvtk, "%g %g %g\n", (float) (coord[0]), (float)(coord[1]), (float)(coord[2]));
+    }
+    fprintf(fvtk, "\t\t\t\t</DataArray>\n");
+    fprintf(fvtk, "\t\t\t</Points>\n");
+    // VTK Elements
+    fprintf(fvtk, "\t\t\t<Cells>\n");
+    fprintf(fvtk, "\t\t\t\t<DataArray "
+                  "type=\"Int32\" Name=\"connectivity\" format=\"ascii\">\n");
+    /* Loop on the triangles (main cylinder) */
+    for (int iVtk = 0; iVtk+nbPtsLoop+1 < nbPtsMain; iVtk++) {
+      // 1st triangle
+      fprintf(fvtk, "%d %d %d\n", iVtk, iVtk+1, iVtk+nbPtsLoop);
+      // 2nd Triangle
+      fprintf(fvtk, "%d %d %d\n", iVtk+1, iVtk+nbPtsLoop, iVtk+nbPtsLoop+1);
+    }
+    /* Loop on the triangles (main cylinder) */
+    for (int iVtk = nbPtsMain; iVtk+nbPtsLoopDetail+1 < nbPts; iVtk++) {
+      // 1st triangle
+      fprintf(fvtk, "%d %d %d\n", iVtk, iVtk+1, iVtk+nbPtsLoopDetail);
+      // 2nd Triangle
+      fprintf(fvtk, "%d %d %d\n", iVtk+1, iVtk+nbPtsLoopDetail, iVtk+nbPtsLoopDetail+1);
+    }
+    fprintf(fvtk, "\t\t\t\t</DataArray>\n");
+
+    /* Ecriture des offsets */
+    fprintf(fvtk, "\t\t\t\t<DataArray "
+                  "type=\"Int32\" Name=\"offsets\" format=\"ascii\">\n");
+    for (int iVtk = 0; iVtk < nbTria; iVtk++) {
+      fprintf(fvtk, "%d ", iVtk*3+3);
+      if (iVtk % 10 == 9)
+        fprintf(fvtk, "\n");
+    }
+    fprintf(fvtk, "\t\t\t\t</DataArray>\n");
+
+    /* Ecriture des types d'elements */
+    fprintf(fvtk, "\t\t\t\t<DataArray "
+                  "type=\"UInt8\" Name=\"types\" format=\"ascii\">\n");
+    for (int iVtk = 0; iVtk < nbTria; iVtk++) {
+      fprintf(fvtk, "%d ", 5); // For VTK_TRIANGLE
+      if (iVtk % 10 == 9)
+        fprintf(fvtk, "\n");
+    }
+    fprintf(fvtk, "\t\t\t\t</DataArray>\n");
+    fprintf(fvtk, "\t\t\t</Cells>\n");
+    fprintf(fvtk, "\t\t</Piece>\n\t</UnstructuredGrid>\n</VTKFile>\n");
+    fclose(fvtk);
+  }
+
   return result;
 }
 /* ============================================================================================================ */

@@ -40,8 +40,8 @@ int displayArray(char *s, void *f, int m, int n) {
   Z_type *z_f=f ;
   D_type *d_f=f ;
 
-  for (i=0 ; i<m ; i++)
-    for (j=0 ; j<n ; j++)
+  for (j=0 ; j<n ; j++)
+    for (i=0 ; i<m ; i++)
       if (complexALGO)
         Mpf_printf(MPI_COMM_WORLD, "%s[%d, %d]=(%e, %e)\n", s, i, j, z_f[i+j*m].r, z_f[i+j*m].i) ;
       else

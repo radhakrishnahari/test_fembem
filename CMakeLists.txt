@@ -64,7 +64,7 @@ CHECK_INCLUDE_FILE("mach/mach_time.h" HAVE_MACH_MACH_TIME_H)
 include(CheckLibraryExists)
 CHECK_LIBRARY_EXISTS("m" sqrt "" HAVE_LIBM)
 if(HAVE_LIBM)
-    set(EXTRA_LIBS m ${EXTRA_LIBS})
+    set(EXTRA_LIBS m;${EXTRA_LIBS})
     set(CMAKE_REQUIRED_LIBRARIES m;${CMAKE_REQUIRED_LIBRARIES})
 endif()
 CHECK_LIBRARY_EXISTS("rt" clock_gettime "" HAVE_LIBRT)
@@ -73,13 +73,22 @@ if(HAVE_LIBRT)
     set(RT_LIBRARY rt)
 endif()
 
-
 # ========================
 # OpenMP
 # ========================
 find_package(OpenMP)
 if(OPENMP_FOUND)
     set(CMAKE_C_FLAGS "${OpenMP_C_FLAGS} ${CMAKE_C_FLAGS}")
+endif()
+
+# ========================
+# MKL
+# ========================
+find_package(MKL)
+if(MKL_FOUND)
+  set(CMAKE_C_FLAGS "${MKL_COMPILER_FLAGS} ${CMAKE_C_FLAGS}")
+  set(CMAKE_CXX_FLAGS "${MKL_COMPILER_FLAGS} ${CMAKE_CXX_FLAGS}")
+  set(CBLAS_INCLUDE_DIR ${MKL_INCLUDE_DIRS})
 endif()
 
 # ========================
@@ -100,6 +109,10 @@ if(CHAMELEON_FOUND)
   include_directories(${CHAMELEON_INCLUDE_DIRS})
   link_directories(${CHAMELEON_LIBRARY_DIRS})
   set(HAVE_CHAMELEON TRUE)
+  if (NOT MKL_FOUND)
+    find_package(LAPACKE REQUIRED)
+    include_directories(${LAPACKE_INCLUDE_DIRS})
+  endif (NOT MKL_FOUND)
 endif(CHAMELEON_FOUND)
 
 # ========================
@@ -130,10 +143,15 @@ configure_file("${PROJECT_SOURCE_DIR}/CMake/config.h.in" "${CMAKE_CURRENT_BINARY
 # ============================
 file(GLOB_RECURSE TEST_SOURCES RELATIVE ${PROJECT_SOURCE_DIR} src/*.c include/*.h)
 add_executable(test_FEMBEM ${TEST_SOURCES})
-target_link_libraries(test_FEMBEM ${M_LIBRARY};${HMAT_LIBRARIES};${CHAMELEON_LIBRARIES};${MPI_C_LIBRARIES})
+target_link_libraries(test_FEMBEM ${HMAT_LIBRARIES};${CHAMELEON_LIBRARIES};${LAPACKE_LIBRARIES};${MPI_C_LIBRARIES})
 if(HLIBPRO_FOUND)
   target_link_libraries(test_FEMBEM ${HLIBPRO_LIBRARIES})
 endif(HLIBPRO_FOUND)
+if(MKL_FOUND)
+    # The start-group/end-group flags must be at the end of the
+    # link command line, so we must use target_link_libraries not, CMAKE_SHARED_XXX_FLAGS
+    target_link_libraries(test_FEMBEM ${_LINK_PRIVATE} ${MKL_LINKER_FLAGS})
+endif()
 set_target_properties(test_FEMBEM PROPERTIES INSTALL_RPATH_USE_LINK_PATH True )
 
 # ========================
@@ -168,7 +186,7 @@ if(HLIBPRO_FOUND)
   add_test(NAME BEMgemvHP_D COMMAND test_FEMBEM -nbpts 1000 -d -gemvhlibpro )
   add_test(NAME FEMsolveHP_C COMMAND test_FEMBEM --fem -nbpts 2500 -z -solvehlibpro )
   add_test(NAME FEMgemvHP_S COMMAND test_FEMBEM --fem -nbpts 4000 -d -gemvhlibpro )
-endif(HMAT_FOUND)
+endif(HLIBPRO_FOUND)
 
 # ========================
 # FINAL LOG
