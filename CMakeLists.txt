@@ -132,6 +132,11 @@ if(HLIBPRO_FOUND)
 endif(HLIBPRO_FOUND)
 
 # ========================
+# Lib M
+# ========================
+find_library(M_LIBRARIES m)
+
+# ========================
 # Warning flags
 # ========================
 include(CheckCCompilerFlag)
@@ -173,6 +178,10 @@ if(MKL_FOUND)
     target_link_libraries(test_FEMBEM PUBLIC ${_LINK_PRIVATE} ${MKL_LINKER_FLAGS})
 endif()
 set_target_properties(test_FEMBEM PROPERTIES INSTALL_RPATH_USE_LINK_PATH True )
+
+if ( M_LIBRARIES )
+  target_link_libraries(test_FEMBEM PUBLIC ${M_LIBRARIES} )
+endif()
 
 # ========================
 # INSTALL
