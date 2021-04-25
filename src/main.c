@@ -103,7 +103,9 @@ int main(int argc, char **argv) {
     case _gemvHCHAMELEON:
     case _gemmHCHAMELEON:
     case _solveHCHAMELEON:
+#ifdef HAVE_HMAT
       mpf_hmat_settings.engine = mpf_hmat_seq;
+#endif
       ierr = init_hmat_interface(); CHKERRQ(ierr);
       break;
     case _undefined:

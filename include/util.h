@@ -322,6 +322,8 @@ struct mpf_hmat_create_compression_args_t {
   double threshold;
   const void * output;
 };
+int hmat_get_sync_exec(void) ;
+void mpf_hmat_compression(struct mpf_hmat_create_compression_args_t *);
 #endif
 
 #if !(defined (_WIN32)) /* It's a UNIX system, I know this ! */
@@ -429,7 +431,5 @@ double time_in_s(Time t);
 double time_interval_in_seconds(Time t1, Time t2);
 void simpleToDouble(void *data, size_t n) ;
 void doubleToSimple(void *data, size_t n) ;
-int hmat_get_sync_exec(void) ;
-void mpf_hmat_compression(struct mpf_hmat_create_compression_args_t *);
 int SCAB_Init(int* argc, char*** argv) ;
 int SCAB_Exit(int* argc, char** argv) ;

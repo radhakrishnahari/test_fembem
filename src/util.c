@@ -953,8 +953,6 @@ int SCAB_Init(int* argc, char*** argv) {
   hmat_set_parameters(&settings);
 
   mpf_hmat_settings.progress.update = update_progress;
-#else
-  SETERRQ(1, "HMatrix solver not available");
 #endif
 
 
