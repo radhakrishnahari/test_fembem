@@ -92,6 +92,19 @@ if(MKL_FOUND)
 endif()
 
 # ========================
+# CHAMELEON
+# (Look for it before hmat so it defines h-mat first if included)
+# ========================
+if ( NOT TARGET CHAMELEON::chameleon )
+  find_package(CHAMELEON)
+  if(CHAMELEON_FOUND)
+    set(HAVE_CHAMELEON TRUE)
+  endif()
+else()
+  set(HAVE_CHAMELEON TRUE)
+endif()
+
+# ========================
 # HMAT-OSS
 # ========================
 if ( NOT TARGET HMAT::hmat )
@@ -108,18 +121,6 @@ if ( NOT TARGET HMAT::hmat )
   endif(HMAT_FOUND)
 else()
   set(HAVE_HMAT TRUE)
-endif()
-
-# ========================
-# CHAMELEON
-# ========================
-if ( NOT TARGET CHAMELEON::chameleon )
-  find_package(CHAMELEON)
-  if(CHAMELEON_FOUND)
-    set(HAVE_CHAMELEON TRUE)
-  endif()
-else()
-  set(HAVE_CHAMELEON TRUE)
 endif()
 
 # ========================
