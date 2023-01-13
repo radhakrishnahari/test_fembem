@@ -1,6 +1,6 @@
 #include "main.h"
 extern double meshStep;
-int computeKernelBEM(double *coord1, double *coord2, int self, Z_type *kernel) {
+int computeKernelBEM(double *coord1, double *coord2, int self, double complex *kernel) {
   double r, v[3], k=0. ;
 
   v[0]=coord1[0]-coord2[0] ;
@@ -11,22 +11,18 @@ int computeKernelBEM(double *coord1, double *coord2, int self, Z_type *kernel) {
 
   if (complexALGO) {
     k=2*M_PI/lambda;
-
-    kernel->r=cos(k*r)/(M_PI*4.*r) ;
-    kernel->i=sin(k*r)/(M_PI*4.*r) ;
+    *kernel = cexp(I * k * r) / (4 * M_PI * r);
   } else
-    kernel->r=1./(M_PI*4.*r) ;
+    *kernel = 1 / (4 * M_PI * r);
 
   if (symMatContent==0) { // non symmetric case
     // s = prod scal nu.r avec nu=(1,1,1)/sqrt(3)
     double s = (v[0]+v[1]+v[2])/1.7320508075688772;
     double fs=1+atan(s)/M_PI;
-    kernel->r *= fs;
-    kernel->i *= fs;
+    *kernel *= fs;
   }
   if (symMatContent==2 && self) { // symmetric positive definite case : add 'n.max(A)' times Identity
-    kernel->r *= (double)nbPts;
+    *kernel *= nbPts;
   }
   return 0;
 }
-

@@ -13,6 +13,7 @@
 /**
  * Detect if the tile is local or not
  */
+#if 0
 inline static int chameleon_desc_islocal( const CHAM_desc_t *A, int m, int n )
 {
 #if defined(CHAMELEON_USE_MPI)
@@ -22,6 +23,7 @@ inline static int chameleon_desc_islocal( const CHAM_desc_t *A, int m, int n )
   return 1;
 #endif /* defined(CHAMELEON_USE_MPI) */
 }
+#endif
 
 // indices are 0 based, bounds included
 /* Initialize a given tile with an h-matrix, given the row and cluster tree */
@@ -146,7 +148,7 @@ hmat_interface_t *hi )
      *   We exploit the fact that row and column distributions are
      *   identical to initialize only on rows.
      */
-  hdescA->perm = (int *)MpfCalloc( descA->lm, sizeof(int) );
+  hdescA->perm = MpfCalloc( descA->lm, sizeof(int) );
 
   hmat_cluster_tree_t *main_cluster = (hmat_cluster_tree_t *) hmat_create_cluster_tree_from_builder( points, 3, nbPts,
                                                                                 ct_builder );
@@ -155,7 +157,7 @@ hmat_interface_t *hi )
   memcpy( hdescA->perm,hmat_cluster_get_indices( main_cluster ),
           descA->lm * sizeof(int) );
 
-  hdescA->clusters = (hmat_cluster_tree_t **)MpfCalloc( descA->lmt + 1, sizeof(hmat_cluster_tree_t *) );
+  hdescA->clusters = MpfCalloc( descA->lmt + 1, sizeof(hmat_cluster_tree_t *) );
   clusters = hdescA->clusters;
   if ( descA->lmt == 1 ) {
     *clusters = main_cluster;
@@ -215,7 +217,6 @@ HCHAMELEON_destroy_matrix( HCHAM_desc_t *hdescA )
 
   hmat_delete_admissibility( hdescA->admissibilityCondition );
 
-
   hdescA->hi->dump_info( hdescA->hmatrix, "testHCHAMELEON_matrix");
 
   /* Destroys the HMAT structure */
@@ -249,7 +250,6 @@ HCHAMELEON_destroy_matrix( HCHAM_desc_t *hdescA )
   return 0;
 }
 
-/* ============================================================================================================ */
 /* Provides a flat matrix (array of values) given an hmatrix structure */
 typedef	int (*core_lacpy_fct_t)( cham_uplo_t, int, int, const void *, int, void *, int );
 

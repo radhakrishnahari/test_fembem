@@ -91,7 +91,6 @@ int CHAMELEON_gemm_Tile( CHAM_desc_t *descA,
   return ierr;
 }
 
-/* ============================================================================================================ */
 // indices are 0 based, bounds included
 static int
 CHAMELEON_build_callback_FEMBEM( const CHAM_desc_t *desc,
@@ -120,7 +119,7 @@ CHAM_desc_t     **descA )
   int ierr;
   int N = nbPts;
   cham_uplo_t uplo = symMatSolver ? ChamLower : ChamUpperLower;
-  contextTestFEMBEM *myCtx = (contextTestFEMBEM*)MpfCalloc(1, sizeof(contextTestFEMBEM)) ; CHKPTRQ(myCtx);
+  contextTestFEMBEM *myCtx = MpfCalloc(1, sizeof(contextTestFEMBEM)) ; CHKPTRQ(myCtx);
   myCtx->colDim = N;
 
   /**

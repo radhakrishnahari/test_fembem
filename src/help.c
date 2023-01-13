@@ -7,7 +7,7 @@ int printHelp() {
 
   printf("\ntest_FEMBEM usage:\n-----------------\n\n"
          "     --bem/--fem/--fembem: Numerical model (bem is dense, fem is sparse). Default: bem.\n"
-         "     -nbpts: Number of unknowns of the global linear system. Default: 16000.\n"
+         "     -nbpts: Number of unknowns of the global linear system. Default: 16000 (can be in floating point notation, like 1.2e4).\n"
          "     -nbrhs: Number of right-hand sides of the global linear system. Default: 1.\n"
          "     -s/-d/-c/-z: Scalar type of the computation (real computation uses 1/R kernel in BEM, complex computation uses oscillatory exp(ikr)/r kernel). Default: z.\n"
          "     -v: Verbose mode, to display values of data (extremely verbose). Default is OFF.\n"
@@ -16,6 +16,7 @@ int printHelp() {
          "     -lambda: Wavelength (for oscillatory kernels). Mutually exclusive with -ptsperlambda. Default lambda is set with 10 points per wavelength.\n"
          "     -ptsperlambda: Points per wavelength on the main cylinder (for oscillatory kernels). Default: 10.\n"
          "     --write-mesh: Write a VTK file 'mesh.vtu' of the mesh. Default is OFF.\n"
+         "     --write-mesh-unv: Write a UNV file 'mesh.unv' of the mesh. Default is OFF.\n"
          "     --compute_norm: Compute and display matrix norms during Hmat tests. Default: OFF.\n"
          "\n"
          "     BEM tests use a surfacic cylinder with an optionnal cylinder detail, defined with:\n"
@@ -71,8 +72,10 @@ int printHelp() {
          "     --use_hmat_shuffle: Using Hmat shuffle clustering. Default: NO.\n"
          "     --hmat_divider_min: Value of the Hmat shuffle clustering minimum divider (minimum number of children per box). Default: 2.\n"
          "     --hmat_divider_max: Value of the Hmat shuffle clustering maximum divider (maximum number of children per box). Default: 4.\n"
+         "     --hodlr: Using HODLR. Default: NO.\n"
          "     --hmat-eps-assemb: Compression epsilon. Default: 1e-4.\n"
          "     --hmat-eps-recompr: Recompression epsilon. Default: 1e-4.\n"
+	 "     --hmat-leaf-size: Maximum leaf size. Default: -1 (set by hmat itself).\n"
          "     Compression algorithm: default is ACA+, it can be changed with:\n"
          "     --hmat-svd: Using SVD compression.\n"
          "     --hmat-aca-partial: Using ACA with partial pivoting.\n"
@@ -124,4 +127,3 @@ int printHelp() {
 
   return 0;
 }
-

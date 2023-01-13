@@ -424,6 +424,32 @@ int MpfArgGetString( int *Argc, char **argv, int rflag, const char *name, char *
   return 1;
 }
 /* ================================================================================== */
+/*! \brief Equivalent of MPI_Allreduce() with a 64 bit \a count argument
+   */
+int MPI_AllreduceL(const void *sendbuf, void *recvbuf, ssize_t count, MPI_Datatype datatype, MPI_Op op, MPI_Comm comm) {
+  int ierr, scalsize;
+  size_t pos=0, pak=0;
+  /* MPI maximum message size (in bytes) */
+  static size_t PACKET_SIZE=1e8;
+
+  enter_context("MPI_AllreduceL");
+
+  ierr = MPI_Type_size(datatype, &scalsize); CHKERRQ(ierr);
+  pak = PACKET_SIZE/scalsize; // number of 'datatype' to send in each message
+  while (count>0) {
+    // We communicate by packet of 100 Mbytes
+    void *src = sendbuf==MPI_IN_PLACE ? MPI_IN_PLACE : (void*)((char*)sendbuf+pos) ;
+    void *dest = (void*)((char*)recvbuf+pos) ;
+    ierr = MPI_Allreduce(src, dest, (int)MIN(pak,count), datatype, op, comm); CHKERRQ(ierr);
+    pos += pak*scalsize;
+    count -= pak;
+  }
+
+  leave_context();
+
+  return 0;
+}
+/* ================================================================================== */
 /*! \brief Sort the array mat, remove the zeros and sum the elements placed at the same position
 
   For simple precision only (S)
@@ -842,6 +868,7 @@ int SCAB_Init(int* argc, char*** argv) {
   mpf_hmat_settings.acaEpsilon = 1e-3;
   mpf_hmat_settings.compressionMethod = hmat_compress_aca_plus;
   mpf_hmat_settings.epsilon = 1e-3;
+  mpf_hmat_settings.max_leaf_size = -1;
   if(strcmp(hmat_get_version(), HMAT_VERSION))
     Mpf_printf(MPI_COMM_WORLD, "***\n*** hmat version %s (compiled with version %s)\n", hmat_get_version(), HMAT_VERSION);
   else
@@ -916,6 +943,9 @@ int SCAB_Init(int* argc, char*** argv) {
     Mpf_printf(MPI_COMM_WORLD,"[HMat] Maximum number of parallel leaves: %d\n",
                mpf_hmat_settings.l0size);
 #endif
+
+  if (MpfArgGetInt(argc, *argv, 1, "--hmat-leaf-size", &mpf_hmat_settings.max_leaf_size))
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Maximum leaf size: %d\n", mpf_hmat_settings.max_leaf_size);
 
   if (MpfArgHasName( argc, *argv, 1, "--hmat-coarsening" ) > 0) {
     Mpf_printf(MPI_COMM_WORLD,"[HMat] Coarsening of the HMatrix\n");

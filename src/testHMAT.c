@@ -2,11 +2,11 @@
 
 /*! \brief Runs the test of H-matrices : gemv, solve
  */
-int testHMAT(void) {
+int testHMAT(double * relative_error) {
 #ifdef HAVE_HMAT
   enter_context("testHMAT()");
   int ierr, rank ;
-  double temps_initial, temps_final, temps_cpu, eps ;
+  double temps_initial, temps_final, temps_cpu;
   size_t vectorSize = (size_t)nbPts*nbRHS*(complexALGO?2:1);
 
   Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAcaAccuracy = %.4e \n", mpf_hmat_settings.acaEpsilon);
@@ -17,16 +17,14 @@ int testHMAT(void) {
 
   ierr = MPI_Comm_rank(MPI_COMM_WORLD, &rank); CHKERRQ(ierr);
 
-  /* ===================================================================================== */
   /* Realise le produit matrice vecteur classique : A.rhs -> solCLA */
-  /* ===================================================================================== */
+
   Mpf_printf(MPI_COMM_WORLD, "\n**** Computing Classical product...\n") ;
   void *solCLA=NULL;
   ierr = produitClassique(&solCLA, MPI_COMM_WORLD) ; CHKERRQ(ierr) ;
 
-  /* ===================================================================================== */
   /* Cree la H-Matrice */
-  /* ===================================================================================== */
+
   temps_initial = getTime ();
   Mpf_printf(MPI_COMM_WORLD, "\n**** Creating HMAT...\n") ;
 
@@ -36,19 +34,28 @@ int testHMAT(void) {
   // hmat_factorization_none mean the user did not chose a factorization so we
   // must choose one for him
   if(mpf_hmat_settings.factorization_type == hmat_factorization_none) {
-    if(symMatSolver)
-      // use LDLT for real matrices
-      mpf_hmat_settings.factorization_type = complexALGO ? hmat_factorization_llt : hmat_factorization_ldlt;
-    else
-      mpf_hmat_settings.factorization_type = hmat_factorization_lu;
+    if (use_hodlr) {
+      if(symMatSolver)
+        mpf_hmat_settings.factorization_type = hmat_factorization_hodlrsym;
+      else
+        mpf_hmat_settings.factorization_type = hmat_factorization_hodlr;
+    } else {
+      if(symMatSolver)
+        // use LDLT for real matrices
+        mpf_hmat_settings.factorization_type = complexALGO ? hmat_factorization_llt : hmat_factorization_ldlt;
+      else
+        mpf_hmat_settings.factorization_type = hmat_factorization_lu;
+    }
   }
 
-  /* Check the coherency between the factorization chosen in MPF (with --hmat-lu/llt/ldlt)
+  /* Check the coherency between the factorization chosen in MPF (with --hmat-lu/llt/ldlt/hodlr/hodlr-sym)
      and the symmetry of the matrix (chosen with --sym/--nosym/--symcont) */
   if (testedAlgo==_solveHMAT)
     switch(mpf_hmat_settings.factorization_type){
+      case hmat_factorization_hodlrsym:
       case hmat_factorization_ldlt:
       case hmat_factorization_llt:ASSERTQ(symMatSolver); break;
+      // No 'hmat_factorization_hodlr' here, because it works on sym matrices
       case hmat_factorization_lu:ASSERTQ(!symMatSolver); break;
       default:break;
     }
@@ -109,22 +116,17 @@ int testHMAT(void) {
   }
 
   /* Release the FEM matrix (can be quite large) */
-  if (z_matComp_FEM) MpfFree(z_matComp_FEM); z_matComp_FEM=NULL;
-  if (ptr_ordered_FEM) MpfFree(ptr_ordered_FEM); ptr_ordered_FEM=NULL;
-  nnz_FEM=0;
-  nbEl_FEM=0;
+  ierr=freeFemMatrix();CHKERRQ(ierr);
 
-  /* ===================================================================================== */
   /* Switch on the various HMAT tests */
-  /* ===================================================================================== */
+
   switch(testedAlgo) {
     case _gemvHMAT:
 
-      /* ===================================================================================== */
       /* Appelle le produit mat.vec : A.rhs -> solHMAT */
-      /* ===================================================================================== */
+
       Mpf_printf(MPI_COMM_WORLD, "\n**** Computing HMAT product...\n") ;
-      void *solHMAT=(void*)MpfCalloc(vectorSize, sizeof(D_type)) ; CHKPTRQ(solHMAT) ;
+      void *solHMAT = MpfCalloc(vectorSize, sizeof(D_type)) ; CHKPTRQ(solHMAT) ;
       temps_initial = getTime ();
 
       if (simplePrec)
@@ -139,7 +141,8 @@ int testHMAT(void) {
       }
 
       if (rank) {
-        if (solHMAT) MpfFree(solHMAT) ; solHMAT=NULL ;
+        if (solHMAT) MpfFree(solHMAT);
+        solHMAT=NULL;
       }
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
@@ -148,14 +151,14 @@ int testHMAT(void) {
         ierr = displayArray("solHMAT", solHMAT, nbPts, nbRHS) ; CHKERRQ(ierr) ;
       }
 
-      /* ===================================================================================== */
       /* Compare les 2 produits matrice-vecteur */
-      /* ===================================================================================== */
-      Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-      ierr=computeRelativeError(solHMAT, solCLA, &eps) ; CHKERRQ(ierr) ;
 
-      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
-      if (solHMAT) MpfFree(solHMAT) ; solHMAT=NULL ;
+      Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
+      ierr=computeRelativeError(solHMAT, solCLA, relative_error); CHKERRQ(ierr);
+
+      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
+      if (solHMAT) MpfFree(solHMAT);
+      solHMAT=NULL ;
       break;
 
     case _solveHMAT:
@@ -169,18 +172,17 @@ int testHMAT(void) {
       if (hmat_residual) {
         hmatrix_orig = hi->copy(hmatrix); // ideally, we do a copy with lower accuracy for factorisation
         /* Vector to duplicate solCLA */
-        solCLA_orig=(void*)MpfCalloc(vectorSize, sizeof(D_type)) ; CHKPTRQ(solCLA_orig) ;
+        solCLA_orig = MpfCalloc(vectorSize, sizeof(D_type)) ; CHKPTRQ(solCLA_orig) ;
         /* Norm of the originaal RHS */
         ierr = computeVecNorm(solCLA, &normOrig); CHKERRQ(ierr);
       }
       if (hmat_refine) {
         /* Vector to accumulate solCLA */
-        solCLA_sum=(void*)MpfCalloc(vectorSize, sizeof(D_type)) ; CHKPTRQ(solCLA_sum) ;
+        solCLA_sum = MpfCalloc(vectorSize, sizeof(D_type)) ; CHKPTRQ(solCLA_sum) ;
       }
 
-      /* ===================================================================================== */
       /* Factorize the H-matrix */
-      /* ===================================================================================== */
+
       Mpf_printf(MPI_COMM_WORLD, "\n**** Factorizing HMAT...\n") ;
       temps_initial = getTime ();
 
@@ -189,7 +191,7 @@ int testHMAT(void) {
       ctx.progress = &mpf_hmat_settings.progress;
       ctx.progress->user_data = (void*)MPI_COMM_WORLD;
       ctx.factorization = mpf_hmat_settings.factorization_type;
-      hi->factorize_generic(hmatrix, &ctx);
+      ierr = hi->factorize_generic(hmatrix, &ctx); CHKERRQ(ierr);
 
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
@@ -246,9 +248,8 @@ int testHMAT(void) {
         Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)info.compressed_size/info.uncompressed_size);
       }
 
-      /* ===================================================================================== */
       /* Solve the system : A-1.solCLA -> solCLA */
-      /* ===================================================================================== */
+
       Mpf_printf(MPI_COMM_WORLD, "\n**** Solve HMAT%s...\n", hmat_refine ? " with Iterative Refinement" : "") ;
 
       if ( verboseTest ) {
@@ -267,7 +268,7 @@ _refineLoop: // Iterative Refinement loop
       if (simplePrec)
         doubleToSimple(solCLA, vectorSize);
 
-      ierr = hi->solve_systems(hmatrix, solCLA, nbRHS);
+      ierr = hi->solve_systems(hmatrix, solCLA, nbRHS); CHKERRQ(ierr);
 
       if (simplePrec)
         simpleToDouble(solCLA, vectorSize);
@@ -276,9 +277,8 @@ _refineLoop: // Iterative Refinement loop
       temps_cpu = (temps_final - temps_initial) ;
       Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolve%s = %f \n", postfix_async, temps_cpu) ;
 
-      /* ===================================================================================== */
       /* Compute the residual solCLA_orig-A_orig.solCLA */
-      /* ===================================================================================== */
+
       if (hmat_residual) {
         temps_initial = getTime ();
         if (simplePrec) {
@@ -310,8 +310,8 @@ _refineLoop: // Iterative Refinement loop
           for (k=0 ; k<vectorSize ; k++)
             ((double*)solCLA_sum)[k] += ((double*)solCLA)[k];
         }
-        ierr=computeRelativeError(solCLA_sum, rhs, &eps) ; CHKERRQ(ierr) ;
-        Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error_%d = %.4e \n", nbIter, eps);
+        ierr=computeRelativeError(solCLA_sum, rhs, relative_error) ; CHKERRQ(ierr) ;
+        Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error_%d = %.4e \n", nbIter, *relative_error);
       }
       if (hmat_refine) {
         /* Copy the updated RHS of the system solCLA_orig into solCLA */
@@ -321,7 +321,8 @@ _refineLoop: // Iterative Refinement loop
 
       if (hmatrix_orig) hi->destroy(hmatrix_orig);
       hmatrix_orig=NULL;
-      if (solCLA_orig) MpfFree(solCLA_orig) ; solCLA_orig=NULL ;
+      if (solCLA_orig) MpfFree(solCLA_orig);
+      solCLA_orig=NULL ;
       if (solCLA_sum) { // If solCLA_sum has been allocated, I use it as a replacement for solCLA
         MpfFree(solCLA) ;
         solCLA=solCLA_sum ;
@@ -334,18 +335,17 @@ _refineLoop: // Iterative Refinement loop
         ierr = displayArray("x", solCLA, nbPts, nbRHS) ; CHKERRQ(ierr) ;
       }
 
-      /* ===================================================================================== */
       /* Compare the two vectors solCLA and rhs */
-      /* ===================================================================================== */
-      Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-      ierr=computeRelativeError(solCLA, rhs, &eps) ; CHKERRQ(ierr) ;
 
-      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
+      Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
+      ierr=computeRelativeError(solCLA, rhs, relative_error); CHKERRQ(ierr);
+
+      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
       break;
     case _inverseHMAT:
-      /* ===================================================================================== */
+
       /* Inverse the H-matrix */
-      /* ===================================================================================== */
+
       Mpf_printf(MPI_COMM_WORLD, "\n**** Inversing HMAT...\n") ;
       temps_initial = getTime ();
 
@@ -355,19 +355,18 @@ _refineLoop: // Iterative Refinement loop
       temps_cpu = (temps_final - temps_initial) ;
       Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuInversion%s = %f \n", postfix_async, temps_cpu) ;
 
-      /* ===================================================================================== */
       /* Compute the gemv : A-1.solCLA -> solCLA */
-      /* ===================================================================================== */
+
       Mpf_printf(MPI_COMM_WORLD, "\n**** GEMV HMAT...\n") ;
       temps_initial = getTime ();
 
       if (simplePrec)
         doubleToSimple(solCLA, vectorSize);
 
-      void *solCLA2=(void*)MpfCalloc(vectorSize, sizeof(D_type)) ; CHKPTRQ(solCLA) ;
+      void *solCLA2 = MpfCalloc(vectorSize, sizeof(D_type)) ; CHKPTRQ(solCLA) ;
       memcpy(solCLA2, solCLA, vectorSize*sizeof(D_type));
       ierr = hi->gemv('N', Mpf_pone[stype], hmatrix, solCLA2, Mpf_zero[stype], solCLA, nbRHS);
-      if (solCLA2) MpfFree(solCLA2) ; solCLA2=NULL ;
+      MpfFree(solCLA2);
 
       if (simplePrec)
         simpleToDouble(solCLA, vectorSize);
@@ -376,22 +375,23 @@ _refineLoop: // Iterative Refinement loop
       temps_cpu = (temps_final - temps_initial) ;
       Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuGEMV%s = %f \n", postfix_async, temps_cpu) ;
 
-      /* ===================================================================================== */
       /* Compare the two vectors solCLA and rhs */
-      /* ===================================================================================== */
-      Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-      ierr=computeRelativeError(solCLA, rhs, &eps) ; CHKERRQ(ierr) ;
 
-      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
+      Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
+      ierr=computeRelativeError(solCLA, rhs, relative_error); CHKERRQ(ierr);
+
+      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
       break;
     default:
       break;
   } /* switch(testedAlgo) */
 
   /* Destroys the HMAT structure */
+#ifdef TESTFEMBEM_DUMP_HMAT
   hi->dump_info(hmatrix, "testHMAT_matrix");
+#endif
   HMAT_destroy_matrix( hi, hdesc );
-  if (solCLA) MpfFree(solCLA) ; solCLA=NULL ;
+  MpfFree(solCLA);
   hmat_tracing_dump("testHMAT_trace.json");
 
   leave_context();

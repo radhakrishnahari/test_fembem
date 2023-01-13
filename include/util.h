@@ -315,6 +315,7 @@ struct mpf_hmat_settings_t {
   hmat_compress_t compressionMethod;
   double epsilon;
   double acaEpsilon;
+  int max_leaf_size;
 };
 _EXTERN_TEST_FEMBEM_ struct mpf_hmat_settings_t mpf_hmat_settings;
 struct mpf_hmat_create_compression_args_t {
@@ -391,6 +392,11 @@ inline static void mpf_backtrace(){}
 /*! \brief Evaluates the expression x, if it is false then it displays an error message and aborts the code. */
 #define ASSERTA(x) { if (!(x)) { SETERRA(1, "Assert failure %s", #x); }}
 
+#if !defined (MIN)
+  /*! \brief Minimum value of two elements. */
+#define MIN(a,b)           ( ((a)<(b)) ? (a) : (b) )
+#endif
+
 #define MpfCalloc(a,b) calloc(a,b)
 #define MpfMalloc(a,b) malloc(a)
 #define MpfRealloc(a,b) realloc(a,b)
@@ -415,6 +421,7 @@ int Mpf_printf(MPI_Comm comm, const char *fmt, ...);
 int MpfArgGetDouble( int *Argc, char **argv, int rflag, const char *name, double *val ) ;
 int MpfArgHasName( int *Argc, char **argv, int rflag, const char *name );
 int MpfArgGetInt( int  *Argc, char **argv, int rflag, const char *name, int  *val );
+int MPI_AllreduceL(const void *sendbuf, void *recvbuf, ssize_t count, MPI_Datatype datatype, MPI_Op op, MPI_Comm comm) ;
 int S_sortAndCompact(SnonZero *mat, int *size);
 int sortAndCompact(DnonZero *mat, int *size);
 int C_sortAndCompact(CnonZero *mat, int *size);

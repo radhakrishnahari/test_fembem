@@ -2,18 +2,67 @@
 
 #include "main.h"
 
+// instantiation of globales defined in main.h
+enum numModel testedModel = _bem;
+int nbRHS = 1;
+int sparseRHS = -1;
+int newRHS = 1;
+int nbPts = 16000;
+int tileSize = 1024;
+int nbPtsMain;
+int nbPtsBEM;
+void *rhs = NULL;
+void *solFMMfar = NULL;
+void *solCLAfar = NULL;
+void *solFMMnear = NULL;
+void *solCLAnear = NULL;
+int nbPtsPerLeaf = 50;
+int nbAlgoRuns = 1;
+char *sTYPE_ELEMENT_ARRAY_test_fembem[] = {NULL};
+int coupled = 0;
+int partial_fembem = 0;
+int verboseTest = 0;
+int use_ntiles_rec = 0;
+int check_result = 0;
+int generate_traces = 0;
+int useDetail;
+int computeNorm;
+int symMatContent = 1;
+int symMatSolver = 1;
+int simplePrec = 0;
+int complexALGO = 1;
+ScalarType stype = DOUBLE_COMPLEX;
+double lambda = -1.;
+double ptsPerLambda = 10.;
+double ptsPerLambdaDetail = -1.;
+double radiusLeaf = 0.;
+int writeMesh = 0;
+int writeMeshUNV = 0;
+enum algo testedAlgo = _undefined;
+int use_simple_assembly = 0;
+int divider = 2;
+int hmat_residual = 0;
+int hmat_refine = 0;
+int use_hmat_shuffle = 0;
+int divider_min = 2;
+int divider_max = 4;
+int use_hodlr = 0;
+size_t nnz_FEM = 0;
+ZnonZero *z_matComp_FEM = NULL;
+size_t *ptr_ordered_FEM = NULL;
+
 /*! \brief Main routine
   \return 0 for success
 */
 int main(int argc, char **argv) {
   int ierr ;
-  double step ;
+  double step, max_error = DBL_MAX;
 
+  MpfArgGetDouble(&argc, argv, 1, "--max-error", &max_error);
   if (MpfArgHasName(&argc, argv, 1, "-h") || MpfArgHasName(&argc, argv, 1, "--help") ) {
     ierr=printHelp() ;
     return ierr;
   }
-
   /* --- Choix de l'algo a tester (_undefined par defaut) --- */
   if (MpfArgHasName(&argc, argv, 1, "-gemvhmat") > 0) {
     testedAlgo = _gemvHMAT ;
@@ -136,7 +185,11 @@ int main(int argc, char **argv) {
     verboseTest=1 ;
     Mpf_printf(MPI_COMM_WORLD, "Mode verbose\n") ;
   }
-  if (MpfArgGetInt(&argc, argv, 1, "-nbpts", &nbPts)) {
+  double nbf;
+  if (MpfArgGetDouble(&argc, argv, 1, "-nbpts", &nbf)) {
+    if (nbf<0 || nbf>INT_MAX)
+      SETERRQ(1, "Incorrect value '-nbpts %.0f' (must be between 0 and %d)", nbf, INT_MAX);
+    nbPts = (int)nbf;
     Mpf_printf(MPI_COMM_WORLD, "Reading nbPts = %d\n", nbPts) ;
   }
   if (MpfArgHasName(&argc, argv, 1, "-ntilesrec") > 0) {
@@ -161,7 +214,12 @@ int main(int argc, char **argv) {
   /* --- Write a VTK file 'mesh.vtu' of the mesh --- */
   if (MpfArgHasName(&argc, argv, 1, "--write-mesh")) {
     writeMesh=1;
-    Mpf_printf(MPI_COMM_WORLD, "Write a VTK file 'mesh.vtu' of the mesh\n") ;
+    Mpf_printf(MPI_COMM_WORLD, "Activate writing of VTK file 'mesh.vtu'\n") ;
+  }
+  /* --- Write a UNV file 'mesh.unv' of the mesh --- */
+  if (MpfArgHasName(&argc, argv, 1, "--write-mesh-unv")) {
+    writeMeshUNV=1;
+    Mpf_printf(MPI_COMM_WORLD, "Activate writing of UNV file 'mesh.unv'\n") ;
   }
 
   switch(testedModel){
@@ -191,7 +249,6 @@ int main(int argc, char **argv) {
     newRHS = 0;
     Mpf_printf(MPI_COMM_WORLD, "Using OLD right-hand sides.\n");
   }
-
 
   /* Added detail on the main cylinder */
   if (MpfArgHasName(&argc, argv, 1, "-with_detail")) {
@@ -292,36 +349,44 @@ int main(int argc, char **argv) {
 
   /* Prepare the mesh and RHS used for the FMM/HMAT tests */
   ierr = prepareTEST() ; CHKERRQ(ierr) ;
-
+  double relative_error;
   /* Run the test */
   switch(testedAlgo) {
     case _gemvHMAT:
     case _solveHMAT:
     case _inverseHMAT:
-      ierr = testHMAT() ; CHKERRQ(ierr) ;
+      ierr = testHMAT(&relative_error) ; CHKERRQ(ierr) ;
       break;
     case _gemvCHAMELEON:
     case _solveCHAMELEON:
-      ierr = testCHAMELEON(); CHKERRQ(ierr);
+      ierr = testCHAMELEON(&relative_error); CHKERRQ(ierr);
       break;
     case _gemvHLIBPRO:
     case _solveHLIBPRO:
-      ierr = testHLIBPRO(); CHKERRQ(ierr);
+      ierr = testHLIBPRO(&relative_error); CHKERRQ(ierr);
       break;
     case _gemvHCHAMELEON:
     case _gemmHCHAMELEON:
     case _solveHCHAMELEON:
-      ierr = testHCHAMELEON(); CHKERRQ(ierr);
+      ierr = testHCHAMELEON(&relative_error); CHKERRQ(ierr);
       break;
     default:
       SETERRQ(1, "Unknown algorithm=%d", testedAlgo);
       break;
   }
-  
+  int error_exit = 0;
+  if(relative_error > max_error) {
+    error_exit = 1;
+    Mpf_printf(MPI_COMM_WORLD, "Error is too high (%g > %g), exiting with error.", relative_error, max_error);
+  }
   Mpf_printf(MPI_COMM_WORLD, "\ntest_FEMBEM : end of computation\n");
-  
-  ierr=SCAB_Exit(&argc, argv) ;
-  if (rhs) MpfFree(rhs) ; rhs=NULL;
 
-  return ierr ;
+  if (rhs) {
+    MpfFree(rhs);
+    rhs = NULL;
+  }
+
+  ierr=SCAB_Exit(&argc, argv); CHKERRQ(ierr);
+
+  return error_exit;
 }

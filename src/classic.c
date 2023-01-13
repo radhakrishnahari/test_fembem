@@ -31,34 +31,38 @@ int produitClassiqueBEM(int ffar, void *sol, MPI_Comm myComm) {
     Z_type *z_sol=sol, *z_rhs=rhs ;
     D_type *d_sol=sol, *d_rhs=rhs ;
 
-#ifdef _OPENMP
-    if (omp_get_thread_num()==0)
-#endif
-    {
-      ierr=Mpf_progressBar(myComm, jg+1, nbPtsBEM+1) ;
-    }
-
     ierr=computeCoordCylinder(j, &(coord_j[0])) ; CHKERRA(ierr);
     /* Boucle sur les lignes */
     for (i=myProc ; i<nbPtsBEM ; i+=nbProcs) {
       ierr=computeCoordCylinder(i, &(coord_i[0])) ; CHKERRA(ierr);
-      ierr=computeKernelBEM(&(coord_i[0]), &(coord_j[0]), i==j, &Aij) ;
-      if (complexALGO) {
-        for (k=0 ; k<nbRHS ; k++) {
+      {
+        ierr=computeKernelBEM(&(coord_i[0]), &(coord_j[0]), i==j, (double _Complex *)&Aij) ;
+        if (complexALGO) {
+          for (k=0 ; k<nbRHS ; k++) {
 #pragma omp atomic
-          z_sol[i+k*nbPts].r += Aij.r * z_rhs[j+k*nbPts].r - Aij.i * z_rhs[j+k*nbPts].i ;
+            z_sol[(size_t)k*nbPts+i].r += Aij.r * z_rhs[(size_t)k*nbPts+j].r - Aij.i * z_rhs[(size_t)k*nbPts+j].i ;
 #pragma omp atomic
-          z_sol[i+k*nbPts].i += Aij.r * z_rhs[j+k*nbPts].i + Aij.i * z_rhs[j+k*nbPts].r ;
+            z_sol[(size_t)k*nbPts+i].i += Aij.r * z_rhs[(size_t)k*nbPts+j].i + Aij.i * z_rhs[(size_t)k*nbPts+j].r ;
+          }
+        } else {
+          for (k=0 ; k<nbRHS ; k++) {
+#pragma omp atomic
+            d_sol[(size_t)k*nbPts+i] += Aij.r * d_rhs[(size_t)k*nbPts+j] ;
+          }
         }
-      } else {
-        for (k=0 ; k<nbRHS ; k++) {
-#pragma omp atomic
-          d_sol[i+k*nbPts] += Aij.r * d_rhs[j+k*nbPts] ;
-        }
-      }
+      } /* if testDofNeighbour(.. */
     } /* for (i=0 */
-#pragma omp atomic
-    jg+=sparseRHS ;
+
+    int jg_bak;
+#pragma omp atomic capture
+    jg_bak = jg+=sparseRHS ;
+
+#ifdef _OPENMP
+    if (omp_get_thread_num()==0)
+#endif
+    {
+      ierr=Mpf_progressBar(myComm, jg_bak+1, nbPtsBEM+1) ;
+    }
   } /* for (j=0 */
   ierr=Mpf_progressBar(myComm, nbPtsBEM+1, nbPtsBEM+1) ;
 
@@ -73,7 +77,7 @@ int produitClassique(void **sol, MPI_Comm myComm) {
   int ierr;
   double temps_initial, temps_final, temps_cpu;
 
-  void *solCLA=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCLA) ;
+  void *solCLA = MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solCLA) ;
 
   if (0) // piece of code to test the relative norms of FEM and BEM parts in the output of the product
     // because if one of the 2 is negligible, then our test_FEMBEM doesn't realy test it...
@@ -82,11 +86,11 @@ int produitClassique(void **sol, MPI_Comm myComm) {
       // Compare the norms of the BEM and FEM parts
       ierr = produitClassiqueBEM(2, solCLA, myComm) ; CHKERRQ(ierr) ;
       ierr = computeVecNorm(solCLA, &normBEM); CHKERRQ(ierr);
-      memset(solCLA, 0, nbPts*nbRHS* (complexALGO ? sizeof(Z_type) : sizeof(D_type)));
+      memset(solCLA, 0, (size_t)nbPts*nbRHS* (complexALGO ? sizeof(Z_type) : sizeof(D_type)));
 
       ierr = produitClassiqueFEM(solCLA, myComm) ; CHKERRQ(ierr) ;
       ierr = computeVecNorm(solCLA, &normFEM); CHKERRQ(ierr);
-      memset(solCLA, 0, nbPts*nbRHS* (complexALGO ? sizeof(Z_type) : sizeof(D_type)));
+      memset(solCLA, 0, (size_t)nbPts*nbRHS* (complexALGO ? sizeof(Z_type) : sizeof(D_type)));
       Mpf_printf(myComm, "normBEM=%g normFEM=%g ratio FEM/BEM=%g\n", normBEM, normFEM, normFEM/normBEM);
     }
   temps_initial = getTime ();

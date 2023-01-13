@@ -1,25 +1,22 @@
 #include "main.h"
 
-/* ============================================================================================================ */
 /*! \brief Runs the test using CHAMELEON solver
  */
-int testCHAMELEON(void) {
+int testCHAMELEON(double * relative_error) {
 #ifdef HAVE_CHAMELEON
   int ierr;
-  double temps_initial, temps_final, temps_cpu, eps;
+  double temps_initial, temps_final, temps_cpu;
   size_t vectorSize = (size_t)nbPts * nbRHS * (complexALGO ? 2 : 1);
 
-  /* ===================================================================================== */
   /* Realise le produit matrice vecteur classique : A.rhs -> solCLA */
-  /* ===================================================================================== */
+
   Mpf_printf(MPI_COMM_WORLD, "\n**** Computing Classical product...\n") ;
   void *solCLA=NULL;
   ierr = produitClassique(&solCLA, MPI_COMM_WORLD) ; CHKERRQ(ierr) ;
 
-  /* ===================================================================================== */
   /* Cree la Matrice CHAMELEON */
-  /* ===================================================================================== */
-  testFEMBEM_initChameleon( stype );
+
+  testFEMBEM_initChameleon( (cham_flttype_t)stype );
 
   /* Get the default NB parameter */
   int NB ;
@@ -39,7 +36,7 @@ int testCHAMELEON(void) {
   temps_final = getTime ();
   temps_cpu = temps_final - temps_initial ;
   if ( verboseTest ) {
-    void *lapackA = (void*)MpfCalloc( nbPts * nbPts, sizeof(D_type) ) ; CHKPTRQ(lapackA);
+    void *lapackA = MpfCalloc( (size_t)nbPts * nbPts, sizeof(D_type) ) ; CHKPTRQ(lapackA);
 
     ierr = CHAMELEON_Desc2Lap( ChamUpperLower, descA, lapackA, nbPts ); CHKERRQ(ierr);
     ierr = displayArray("frA", lapackA, nbPts, nbPts) ; CHKERRQ(ierr) ;
@@ -48,15 +45,13 @@ int testCHAMELEON(void) {
   }
   Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCHAMELEONCreation = %f \n", temps_cpu) ;
 
-  /* ===================================================================================== */
   /* Switch on the various CHAMELEON tests */
-  /* ===================================================================================== */
+
   switch(testedAlgo) {
     case _gemvCHAMELEON:
 
-      /* ===================================================================================== */
       /* Appelle le produit mat.vec : A.rhs -> solCHAM */
-      /* ===================================================================================== */
+
       Mpf_printf(MPI_COMM_WORLD, "\n**** Computing CHAMELEON product...\n") ;
       temps_initial = getTime ();
 
@@ -91,7 +86,7 @@ int testCHAMELEON(void) {
       temps_cpu = temps_final - temps_initial ;
       Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuGEMVCHAMELEON = %f \n", temps_cpu) ;
 
-      void *solCHAM = (void*)MpfCalloc( vectorSize, sizeof(D_type) ); CHKPTRQ(solCHAM);
+      void *solCHAM = MpfCalloc( vectorSize, sizeof(D_type) ); CHKPTRQ(solCHAM);
 
       /* convert back to lapack format */
       ierr = CHAMELEON_Desc2Lap( ChamUpperLower, descY, solCHAM, nbPts); CHKERRQ(ierr);
@@ -99,6 +94,7 @@ int testCHAMELEON(void) {
       ierr = CHAMELEON_Desc_Destroy (&descX); CHKERRQ(ierr);
       ierr = CHAMELEON_Desc_Destroy (&descY); CHKERRQ(ierr);
 
+      ASSERTQ(nbPts < INT_MAX/nbRHS);
       ierr = MPI_Bcast(solCHAM, nbRHS*nbPts, Mpf_mpitype[stype], 0, MPI_COMM_WORLD ); CHKERRQ(ierr);
 
       if (simplePrec) {
@@ -111,17 +107,18 @@ int testCHAMELEON(void) {
       }
       /* Compare the two vectors solCLA and solCHAM */
       Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-      ierr = computeRelativeError( solCHAM, solCLA, &eps); CHKERRQ(ierr);
+      ierr = computeRelativeError( solCHAM, solCLA, relative_error); CHKERRQ(ierr);
 
-      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
-      if (solCHAM) MpfFree(solCHAM) ; solCHAM=NULL ;
+      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
+      if (solCHAM) MpfFree(solCHAM) ;
+      solCHAM=NULL ;
 
       break;
 
     case _solveCHAMELEON:
-      /* ===================================================================================== */
+
       /* Factorize the CHAMELEON Matrix */
-      /* ===================================================================================== */
+
       Mpf_printf(MPI_COMM_WORLD, "\n\n**** Factorizing CHAMELEON Mat...\n") ;
       if ( generate_traces ) {
         CHAMELEON_Enable( CHAMELEON_PROFILING_MODE );
@@ -138,7 +135,7 @@ int testCHAMELEON(void) {
         CHAMELEON_Disable( CHAMELEON_PROFILING_MODE );
       }
       if ( verboseTest ) {
-        void *lapackA = (void*)MpfCalloc( nbPts * nbPts, sizeof(D_type) ) ; CHKPTRQ(lapackA);
+        void *lapackA = MpfCalloc( (size_t)nbPts * nbPts, sizeof(D_type) ) ; CHKPTRQ(lapackA);
 
         ierr = CHAMELEON_Desc2Lap( ChamUpperLower, descA, lapackA, nbPts ); CHKERRQ(ierr);
         ierr = displayArray("chamA", lapackA, nbPts, nbPts) ; CHKERRQ(ierr) ;
@@ -171,6 +168,7 @@ int testCHAMELEON(void) {
       /* Convert back to lapack */
       ierr = CHAMELEON_Desc2Lap( ChamUpperLower, descB, solCLA, nbPts); CHKERRQ(ierr);
 
+      ASSERTQ(nbPts < INT_MAX/nbRHS);
       ierr = MPI_Bcast(solCLA, nbRHS*nbPts, Mpf_mpitype[stype], 0, MPI_COMM_WORLD ); CHKERRQ(ierr);
       if (simplePrec)
         simpleToDouble(solCLA, vectorSize);
@@ -183,19 +181,18 @@ int testCHAMELEON(void) {
 
       /* Compare the two vectors solCLA and rhs */
       Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-      ierr=computeRelativeError(solCLA, rhs, &eps) ; CHKERRQ(ierr) ;
-      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
+      ierr=computeRelativeError(solCLA, rhs, relative_error) ; CHKERRQ(ierr) ;
+      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
       break ;
     default:
       break;
   }
 
-  /* ===================================================================================== */
   /* Finish execution */
-  /* ===================================================================================== */
 
   ierr = CHAMELEON_Desc_Destroy (&descA); CHKERRQ(ierr);
-  if (solCLA) MpfFree(solCLA) ; solCLA=NULL ;
+  if (solCLA) MpfFree(solCLA) ;
+  solCLA=NULL ;
 
 #else
   Mpf_printf(MPI_COMM_WORLD, "No CHAMELEON support.\n") ;
@@ -203,4 +200,3 @@ int testCHAMELEON(void) {
 
   return 0;
 }
-/* ============================================================================================================ */

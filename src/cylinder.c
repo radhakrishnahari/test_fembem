@@ -26,7 +26,6 @@ static int nbPtsLoop=0;
 /*! \brief Number of points per loops in the BEM mesh (detail cylinder) */
 static int nbPtsLoopDetail=0;
 
-/* ============================================================================================================ */
 /*! \brief Computes coordinates of point number 'i'
 
   The points are computed on a cylinder defined by 'radius' and 'height'. The number of points is given by nbPtsMain.
@@ -36,7 +35,8 @@ static int nbPtsLoopDetail=0;
   \param coord the coordinates x y z of this point (output)
   \return 0 for success
 */
-int computeCoordCylinderMain(int i, double *coord) {
+inline static int computeCoordCylinderMain(int i, double *coord) {
+  ASSERTQ(testedModel == _bem);
   static double angleStep=0. ;
   static double zStep=0. ;
   double theta ;
@@ -73,6 +73,8 @@ int computeCoordCylinderMain(int i, double *coord) {
 */
 int computeCoordCylinder(int i, double *coord) {
   ASSERTQ(i<nbPtsBEM && i>=0);
+  if (testedModel == _fembem)
+    return computeCoordPipe(i, coord);
   if (useDetail && i >= nbPtsMain) {
     i = i - nbPtsMain;
     return computeCoordCylinderDetail(i, coord);
@@ -92,6 +94,7 @@ int computeCoordCylinder(int i, double *coord) {
   \return 0 for success
 */
 int computeCoordCylinderDetail(int i, double *coord) {
+  ASSERTQ(testedModel == _bem);
   static double angleStep = 0. ;
   static double zStep = 0. ;
   double theta ;
@@ -117,18 +120,18 @@ int computeCoordCylinderDetail(int i, double *coord) {
   /* Le detail est oriente selon y, perpendiculaire au cylindre principal, a mi-hauteur */
   theta = (double)i * angleStep ;
   coord[0] = radiusD * sin(theta) ;
-  coord[1] = zStep * (i+1) + radius ;
+  coord[1] = zStep * (double)(i+1) + radius ;
   coord[2] = radiusD * cos(theta) + 0.5 * height ;
 
   return 0 ;
 }
-/* ============================================================================================================ */
+
 double* createCylinder(void) {
-  double* result = (double*) MpfCalloc((size_t)3 * nbPts, sizeof(double));
+  double* result = MpfCalloc((size_t)3 * nbPts, sizeof(double));
   int i, ierr;
 #pragma omp parallel for private(ierr) schedule(dynamic,10000)
   for (i = 0; i < nbPts; i++) {
-    ierr=computeCoordCylinder(i, &(result[3*i]) ) ; CHKERRA(ierr) ;
+    ierr=computeCoordCylinder(i, &(result[(size_t)3*i]) ) ; CHKERRA(ierr) ;
   }
 
   int rank;
@@ -141,7 +144,12 @@ double* createCylinder(void) {
                   "byte_order=\"LittleEndian\" compressor=\"vtkZLibDataCompressor\">\n");
     fprintf(fvtk, "\t<UnstructuredGrid>\n");
 
-    int nbTria = 2*(nbPts-nbPtsLoop-nbPtsLoopDetail-1);
+    ASSERTA(nbPtsMain-nbPtsLoop-1 < INT_MAX/2);
+    int nbTria = 2*(nbPtsMain-nbPtsLoop-1);
+    if (nbPtsLoopDetail>0) {
+      ASSERTA(nbTria < INT_MAX-2*(nbPts-nbPtsLoopDetail-nbPtsMain-1));
+      nbTria += 2*(nbPts-nbPtsLoopDetail-nbPtsMain-1);
+    }
     fprintf(fvtk, "\t\t<Piece NumberOfPoints=\"%d\" NumberOfCells=\"%d\">\n", nbPts, nbTria);
     // Write the vertices
     fprintf(fvtk, "\t\t\t<Points>\n");
@@ -164,7 +172,7 @@ double* createCylinder(void) {
       // 2nd Triangle
       fprintf(fvtk, "%d %d %d\n", iVtk+1, iVtk+nbPtsLoop, iVtk+nbPtsLoop+1);
     }
-    /* Loop on the triangles (main cylinder) */
+    /* Loop on the triangles (detail) */
     for (int iVtk = nbPtsMain; iVtk+nbPtsLoopDetail+1 < nbPts; iVtk++) {
       // 1st triangle
       fprintf(fvtk, "%d %d %d\n", iVtk, iVtk+1, iVtk+nbPtsLoopDetail);
@@ -195,13 +203,83 @@ double* createCylinder(void) {
     fprintf(fvtk, "\t\t\t</Cells>\n");
     fprintf(fvtk, "\t\t</Piece>\n\t</UnstructuredGrid>\n</VTKFile>\n");
     fclose(fvtk);
+    Mpf_printf(MPI_COMM_WORLD, "Done writing 'mesh.vtu'\n") ;
   }
+
+  if (rank==0 && writeMeshUNV) {
+#define sNODE_UNV_ID "  2411"
+#define sELT_UNV_ID  "  2412"
+#define sGRP_UNV_ID  "  2435"
+#define sUNV_SEPARATOR    "    -1"
+#define sNODE_UNV_DESCR   "         1         1        11"
+#define sELT_TRIA3_DESC   "        91         1         1         5         3"
+#define sELT_TETRA4_DESC  "       111         1         2         9         4"
+    Mpf_printf(MPI_COMM_WORLD, "Writing 'mesh.unv'... ") ;
+
+    FILE *funv=fopen("mesh.unv", "w");
+    /* -------- */
+    /* Vertices */
+    /* -------- */
+    fprintf(funv, "%s\n",sUNV_SEPARATOR ) ;
+    fprintf(funv, "%s\n", sNODE_UNV_ID );
+    double* coord=result;
+    for( i = 1; i<=nbPts; i++, coord+=3 ) {
+      fprintf(funv, "%10d%s\n", i, sNODE_UNV_DESCR );
+      fprintf(funv, "%25.16E%25.16E%25.16E\n", coord[0], coord[1], coord[2]) ;
+    }
+    fprintf(funv, "%s\n",sUNV_SEPARATOR ) ;
+    /* -------- */
+    /* Elements */
+    /* -------- */
+    fprintf(funv, "%s\n",sUNV_SEPARATOR ) ;
+    fprintf(funv, "%s\n", sELT_UNV_ID );
+    int nbTria=0;
+    /* Loop on the triangles (main cylinder) */
+    for (int iVtk = 1; iVtk+nbPtsLoop+1 <= nbPtsMain; iVtk++) {
+      // 1st triangle
+      fprintf(funv, "%10d%s\n", ++nbTria, sELT_TRIA3_DESC ) ;
+      fprintf(funv, "%10d%10d%10d\n", iVtk, iVtk+1, iVtk+nbPtsLoop) ;
+      // 2nd Triangle
+      fprintf(funv, "%10d%s\n", ++nbTria, sELT_TRIA3_DESC ) ;
+      fprintf(funv, "%10d%10d%10d\n", iVtk+1, iVtk+nbPtsLoop, iVtk+nbPtsLoop+1);
+    }
+    /* Loop on the triangles (detail) */
+    for (int iVtk = nbPtsMain+1; iVtk+nbPtsLoopDetail+1 <= nbPts; iVtk++) {
+      // 1st triangle
+      fprintf(funv, "%10d%s\n", ++nbTria, sELT_TRIA3_DESC ) ;
+      fprintf(funv, "%10d%10d%10d\n", iVtk, iVtk+1, iVtk+nbPtsLoopDetail) ;
+      // 2nd Triangle
+      fprintf(funv, "%10d%s\n", ++nbTria, sELT_TRIA3_DESC ) ;
+      fprintf(funv, "%10d%10d%10d\n", iVtk+1, iVtk+nbPtsLoopDetail, iVtk+nbPtsLoopDetail+1);
+    }
+    fprintf(funv, "%s\n",sUNV_SEPARATOR ) ;
+    /* ------ */
+    /* Groups */
+    /* ------ */
+    fprintf(funv, "%s\n",sUNV_SEPARATOR ) ;
+    fprintf(funv, "%s\n", sGRP_UNV_ID );
+    /* Group C_EXT for all the triangles */
+    fprintf(funv, "%10d%10d%10d%10d%10d%10d%10d%10d\n", 1, 0, 0, 0, 0, 0, 0, nbTria) ;
+    fprintf(funv, "C_EXT\n") ;
+    for (i=1 ; i<=nbTria ; i++) {
+      fprintf(funv, "%10d%10d%10d%10d", 8, i, 0, 0) ;
+      if ( (i%2==0) || (i==nbTria) )
+        fprintf(funv, "\n") ;
+    }
+    fprintf(funv, "%s\n",sUNV_SEPARATOR ) ;
+    fclose(funv);
+    Mpf_printf(MPI_COMM_WORLD, "Done.\n") ;
+  }
+
+  // In case we pass a second time in this routine
+  writeMesh = 0;
+  writeMeshUNV = 0;
 
   return result;
 }
-/* ============================================================================================================ */
-/*! \brief Reads command line arguments defining the shape of the cylinder 
-  
+
+/*! \brief Reads command line arguments defining the shape of the cylinder
+
   \return 0 for success
 */
 int initCylinder(int *argc, char ***argv) {
@@ -225,7 +303,6 @@ int initCylinderDetail(int *argc, char ***argv) {
   int ierr ;
   double coord[3] ;
   double step=0;
-
 
   // ATTENTION : LES MESURES DU CYLINDRE DU DETAIL SONT EN NOMBRE DE LAMBDA
 
@@ -255,7 +332,6 @@ int initCylinderDetail(int *argc, char ***argv) {
   return 0 ;
 }
 
-/* ============================================================================================================ */
 int getMeshStep(double *m) {
   if (meshStep==0.)
     SETERRQ(1, "meshStep not yet initialized. Come back later.") ;
@@ -271,4 +347,3 @@ int getMeshStepDetail(double *m) {
   *m = meshStepDetail ;
   return 0 ;
 }
-/* ============================================================================================================ */

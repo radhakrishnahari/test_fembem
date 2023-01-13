@@ -21,7 +21,7 @@ int prepareTEST(void) {
 
   /* Cree le second membre du produit mat-vec */
   Mpf_printf(MPI_COMM_WORLD, "Computing RHS...\n") ;
-  rhs=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ;  CHKPTRQ(rhs) ;
+  rhs = MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ;  CHKPTRQ(rhs) ;
   ierr = computeRhs() ; CHKERRQ(ierr) ;
   if (verboseTest) {
     ierr = displayArray("rhs", rhs, nbPts, nbRHS) ; CHKERRQ(ierr) ;
@@ -43,9 +43,9 @@ int displayArray(char *s, void *f, int m, int n) {
   for (j=0 ; j<n ; j++)
     for (i=0 ; i<m ; i++)
       if (complexALGO)
-        Mpf_printf(MPI_COMM_WORLD, "%s[%d, %d]=(%e, %e)\n", s, i, j, z_f[i+j*m].r, z_f[i+j*m].i) ;
+        Mpf_printf(MPI_COMM_WORLD, "%s[%d, %d]=(%e, %e)\n", s, i, j, z_f[(size_t)j*m+i].r, z_f[(size_t)j*m+i].i) ;
       else
-        Mpf_printf(MPI_COMM_WORLD, "%s[%d, %d]=%e\n", s, i, j, d_f[i+j*m]) ;
+        Mpf_printf(MPI_COMM_WORLD, "%s[%d, %d]=%e\n", s, i, j, d_f[(size_t)j*m+i]) ;
   return 0 ;
 }
 

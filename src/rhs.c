@@ -5,7 +5,7 @@ extern double height;
 int computeRhs(void) {
   double coord[3], OP[3] ;
   int i, j, ierr ;
-  Z_type *z_rhs=rhs ;
+  double complex *z_rhs=rhs ;
   D_type *d_rhs=rhs ;
   double small = simplePrec ? 1.e-20 : 1.e-100;
   double k=2.*M_PI/lambda;
@@ -19,21 +19,21 @@ int computeRhs(void) {
         if (newRHS) {
           if (complexALGO) {
             // OP = fake incident plane wave coming from direction rotating around the object
-            ierr = computeCoord( j*nbPts/nbRHS%nbPts , &(OP[0])) ; CHKERRQ(ierr);
+            ierr = computeCoord( (size_t)j*nbPts/nbRHS%nbPts , &(OP[0])) ; CHKERRQ(ierr);
             OP[2] -= height/2.; // to have plane waves coming from below too
-            double k_ps = k*(coord[0]*OP[0]+coord[1]*OP[1]+coord[2]*OP[2]);
-            z_rhs[i+j*nbPts].r=cos(k_ps);
-            z_rhs[i+j*nbPts].i=sin(k_ps);
+            z_rhs[(size_t)j * nbPts + i] = cexp(
+              I * k * (coord[0] * OP[0] + coord[1] * OP[1] + coord[2] * OP[2]));
           } else {
-            d_rhs[i+j*nbPts]=cos(coord[0]/(j+1)+coord[1]+sin(j)*coord[2])+sin(j) ;
+            d_rhs[(size_t)j*nbPts+i]=cos(coord[0]/(j+1)+coord[1]+sin(j)*coord[2])+sin(j) ;
           }
         } else {
           // Old way of computing RHS. They were actually always rank 2! Not suitable to really test mat-rhs...
           if (complexALGO) {
-            z_rhs[i+j*nbPts].r=cos(coord[0]+coord[1]+coord[2])+sin(j) ;
-            z_rhs[i+j*nbPts].i=coord[0]-coord[1]+coord[2]-cos(j) ;
+            z_rhs[(size_t)j * nbPts + i] =
+                cos(coord[0] + coord[1] + coord[2]) + sin(j) +
+                I * (coord[0] - coord[1] + coord[2] - cos(j));
           } else {
-            d_rhs[i+j*nbPts]=cos(coord[0]+coord[1]+coord[2])+sin(j) ;
+            d_rhs[(size_t)j*nbPts+i]=cos(coord[0]+coord[1]+coord[2])+sin(j) ;
           }
         }
       }
@@ -42,14 +42,13 @@ int computeRhs(void) {
       // instead of zero, otherwise run-time optimisations produce unrealistic timers with FMM)
       for (j=0 ; j<nbRHS ; j++) {
         if (complexALGO) {
-          z_rhs[i+j*nbPts].r=small ;
-          z_rhs[i+j*nbPts].i=small ;
+          z_rhs[(size_t)j * nbPts + i] = small + I * small;
         } else {
-          d_rhs[i+j*nbPts]=small ;
+          d_rhs[(size_t)j*nbPts+i]=small ;
         }
       }
     }
-  
+
   return 0 ;
 }
 
@@ -57,7 +56,8 @@ void computeDenseBlockData (int *LigInf, int *LigSup, int *ColInf, int *ColSup, 
   int tailleL__  ;
   int iloc_____  ;
   int jloc_____  ;
-  int il,ic,inxBloc, inxGlob ;
+  int il,ic,inxBloc;
+  size_t inxGlob ;
   S_type *s_bloc=bloc ;
   D_type *d_bloc=bloc ;
   C_type *c_bloc=bloc ;
@@ -74,7 +74,7 @@ void computeDenseBlockData (int *LigInf, int *LigSup, int *ColInf, int *ColSup, 
   for (ic = ColInf[0]-1; ic < ColSup[0] ; ic++) {
     for (il = LigInf[0]-1; il < LigSup[0] ; il++) {
       inxBloc = tailleL__*(ic-ColInf[0]+1)  + il-LigInf[0]+1  + iloc_____ + jloc_____ * tailleL__ ;
-      inxGlob = (ic + myCtx->colOffset) * nbPts + (il  + myCtx->rowOffset);
+      inxGlob = (size_t)(ic + myCtx->colOffset) * nbPts + (il  + myCtx->rowOffset);
 
       switch (stype) {
         case SIMPLE_PRECISION:

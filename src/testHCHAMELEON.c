@@ -13,10 +13,10 @@ int get_worker_id( void )
 
 /*! \brief Runs the test of H-chameleon matrices : gemv, solve
  */
-int testHCHAMELEON(void) {
+int testHCHAMELEON(double * relative_error) {
 #if defined(HAVE_CHAMELEON) && defined(CHAMELEON_USE_HMAT)
   int ierr, rank, NB, np, dims[2] = { 0, 0 };
-  double temps_initial, temps_final, temps_cpu, eps;
+  double temps_initial, temps_final, temps_cpu;
   size_t vectorSize = (size_t)nbPts * nbRHS * (complexALGO ? 2 : 1);
 
   Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAcaAccuracy = %.4e \n", mpf_hmat_settings.acaEpsilon) ;
@@ -27,9 +27,8 @@ int testHCHAMELEON(void) {
 
   ierr = MPI_Comm_rank(MPI_COMM_WORLD, &rank); CHKERRQ(ierr);
 
-  /* ===================================================================================== */
   /* Realise le produit matrice vecteur classique : A.rhs -> solCLA */
-  /* ===================================================================================== */
+
   void *solCLA = NULL;
   if ( check_result ) {
     Mpf_printf(MPI_COMM_WORLD, "\n**** Computing Classical product...\n") ;
@@ -37,10 +36,9 @@ int testHCHAMELEON(void) {
     ierr = produitClassique(&solCLA, MPI_COMM_WORLD) ; CHKERRQ(ierr) ;
   }
 
-  /* ===================================================================================== */
   /* Cree la H-Matrice */
-  /* ===================================================================================== */
-  testFEMBEM_initChameleon( stype );
+
+  testFEMBEM_initChameleon( (cham_flttype_t)stype );
   CHAMELEON_Enable( CHAMELEON_GENERIC ); // Summa is using lacpy that is not supported for hmat yet
 
   /* Get the default NB parameter */
@@ -86,7 +84,7 @@ int testHCHAMELEON(void) {
 
   if ( verboseTest ) {
     CHAM_desc_t *frA = HCHAMELEON_uncompress_matrix( &hdescA );
-    void *lapackA = (void*)MpfCalloc( nbPts * nbPts, sizeof(D_type) ) ; CHKPTRQ(lapackA);
+    void *lapackA = MpfCalloc( (size_t)nbPts * nbPts, sizeof(D_type) ) ; CHKPTRQ(lapackA);
 
     ierr = CHAMELEON_Desc2Lap( ChamUpperLower, frA, lapackA, nbPts ); CHKERRQ(ierr);
     ierr = displayArray("frA", lapackA, nbPts, nbPts) ; CHKERRQ(ierr) ;
@@ -111,14 +109,10 @@ int testHCHAMELEON(void) {
     Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)info.compressed_size/info.uncompressed_size);
   }
   /* Release the FEM matrix (can be quite large) */
-  if (z_matComp_FEM) MpfFree(z_matComp_FEM); z_matComp_FEM=NULL;
-  if (ptr_ordered_FEM) MpfFree(ptr_ordered_FEM); ptr_ordered_FEM=NULL;
-  nnz_FEM=0;
-  nbEl_FEM=0;
+  ierr=freeFemMatrix();CHKERRQ(ierr);
 
-  /* ===================================================================================== */
   /* Switch on the various H-CHAMELEON tests */
-  /* ===================================================================================== */
+
   switch(testedAlgo) {
     case _gemmHCHAMELEON:
 	{
@@ -154,15 +148,14 @@ int testHCHAMELEON(void) {
 
     case _gemvHCHAMELEON:
 
-      /* ===================================================================================== */
       /* Appelle le produit mat.vec : A.rhs -> solCHAM */
-      /* ===================================================================================== */
+
       Mpf_printf(MPI_COMM_WORLD, "\n**** Computing H-CHAMELEON product...\n") ;
       void *solCHAM = NULL;
 
       temps_initial = getTime ();
       if ( rank == 0 ) {
-        solCHAM = (void*)MpfCalloc( vectorSize, sizeof(D_type) ); CHKPTRQ(solCHAM);
+        solCHAM = MpfCalloc( vectorSize, sizeof(D_type) ); CHKPTRQ(solCHAM);
 
         if ( simplePrec ) {
           doubleToSimple( rhs, vectorSize );
@@ -227,22 +220,22 @@ int testHCHAMELEON(void) {
         ierr = displayArray("solCHAM", solCHAM, nbPts, nbRHS) ; CHKERRQ(ierr) ;
       }
 
-      /* ===================================================================================== */
       /* Compare les 2 produits matrice-vecteur */
-      /* ===================================================================================== */
+
       if ( check_result ) {
         Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-        ierr = computeRelativeError( solCHAM, solCLA, &eps); CHKERRQ(ierr);
-        Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
+        ierr = computeRelativeError( solCHAM, solCLA, relative_error); CHKERRQ(ierr);
+        Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
       }
-      if ( solCHAM ) MpfFree( solCHAM ); solCHAM = NULL;
+      if ( solCHAM ) MpfFree( solCHAM );
+      solCHAM = NULL;
 
       break;
 
     case _solveHCHAMELEON:
-      /* ===================================================================================== */
+
       /* Factorize the H-matrix */
-      /* ===================================================================================== */
+
       Mpf_printf(MPI_COMM_WORLD, "\n\n**** Factorizing H-CHAMELEON...\n") ;
       if ( generate_traces ) {
         CHAMELEON_Enable( CHAMELEON_PROFILING_MODE );
@@ -262,7 +255,7 @@ int testHCHAMELEON(void) {
 
       if ( verboseTest ) {
         CHAM_desc_t *frA = HCHAMELEON_uncompress_matrix( &hdescA );
-        void *lapackA = (void*)MpfCalloc( nbPts * nbPts, sizeof(D_type) ) ; CHKPTRQ(lapackA);
+        void *lapackA = MpfCalloc( (size_t)nbPts * nbPts, sizeof(D_type) ) ; CHKPTRQ(lapackA);
 
         ierr = CHAMELEON_Desc2Lap( ChamUpperLower, frA, lapackA, nbPts ); CHKERRQ(ierr);
         ierr = displayArray("hChamA", lapackA, nbPts, nbPts) ; CHKERRQ(ierr) ;
@@ -287,9 +280,8 @@ int testHCHAMELEON(void) {
         Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)info.compressed_size/info.uncompressed_size);
       }
 
-      /* ===================================================================================== */
       /* Solve the system : A-1.solCLA -> solCLA */
-      /* ===================================================================================== */
+
       if ( check_result ) {
         Mpf_printf(MPI_COMM_WORLD, "\n**** Solve H-CHAMELEON\n") ;
 
@@ -326,6 +318,7 @@ int testHCHAMELEON(void) {
         ierr = CHAMELEON_Desc2Lap( ChamUpperLower, descB, solCLA, nbPts); CHKERRQ(ierr);
         HCHAMELEON_lapmr( 'B', 'N', nbRHS, &hdescA, solCLA );
 
+        ASSERTQ(nbPts < INT_MAX/nbRHS);
         ierr = MPI_Bcast(solCLA, nbRHS*nbPts, Mpf_mpitype[stype], 0, MPI_COMM_WORLD ); CHKERRQ(ierr);
         if ( simplePrec ) {
           simpleToDouble( solCLA, vectorSize );
@@ -339,21 +332,20 @@ int testHCHAMELEON(void) {
 
         /* Compare the two vectors solCLA and rhs */
         Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-        ierr=computeRelativeError(solCLA, rhs, &eps) ; CHKERRQ(ierr) ;
-        Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> ForwardError = %.4e \n", eps);
-        Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> ScaledForwardError = %.4e \n", eps / mpf_hmat_settings.acaEpsilon );
+        ierr=computeRelativeError(solCLA, rhs, relative_error) ; CHKERRQ(ierr) ;
+        Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> ForwardError = %.4e \n", *relative_error);
+        Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> ScaledForwardError = %.4e \n", *relative_error / mpf_hmat_settings.acaEpsilon );
       }
       break ;
     default:
       break;
   }
 
-  /* ===================================================================================== */
   /* Finish execution */
-  /* ===================================================================================== */
 
   HCHAMELEON_destroy_matrix( &hdescA );
-  if (solCLA) MpfFree(solCLA) ; solCLA=NULL ;
+  if (solCLA) MpfFree(solCLA) ;
+  solCLA=NULL ;
   hmat_tracing_dump("testHCHAMELEON_trace.json");
 
 #else
@@ -367,4 +359,3 @@ int testHCHAMELEON(void) {
 
   return 0;
 }
-/* ============================================================================================================ */

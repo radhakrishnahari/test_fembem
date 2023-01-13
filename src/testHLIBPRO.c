@@ -7,14 +7,13 @@
 { char buf[1024]; hlib_error_desc( buf, 1024 ); \
   printf( "\n%s\n\n", buf ); exit(1); } }
 
-/* ============================================================================================================ */
 static double assemblyEpsilon=1e-4;
 static double recompressionEpsilon=1e-4;
 static hlib_lrapx_t compressionMethod=HLIB_LRAPX_ACAPLUS;
 static int maxLeafSize=100;
 static  hmat_factorization_t factorization_type=hmat_factorization_ldlt;
 static int nbCPUs=12;
-/* ============================================================================================================ */
+
 static void ckernelHLIBpro ( const size_t n, const int *rowidx, const size_t m, const int *colidx,
                              hlib_complex_t *matrix, void *user_context ) {
   size_t  rowi, colj;
@@ -26,7 +25,7 @@ static void ckernelHLIBpro ( const size_t n, const int *rowidx, const size_t m, 
     }
   }
 }
-/* ============================================================================================================ */
+
 static void kernelHLIBpro ( const size_t n, const int *rowidx, const size_t m, const int *colidx,
                             hlib_real_t *matrix, void *user_context ) {
   size_t  rowi, colj;
@@ -38,7 +37,7 @@ static void kernelHLIBpro ( const size_t n, const int *rowidx, const size_t m, c
     }
   }
 }
-/* ============================================================================================================ */
+
 /*! \brief Init parameters for HLIBpro solver
    */
 int initHLIBPRO(int* argc, char*** argv) {
@@ -94,12 +93,12 @@ int initHLIBPRO(int* argc, char*** argv) {
 
   return 0;
 }
-/* ============================================================================================================ */
+
 /*! \brief Runs the test using HLIBPRO solver
    */
-int testHLIBPRO(void) {
+int testHLIBPRO(double * relative_error) {
   int ierr, rank, sSize ;
-  double temps_initial, temps_final, temps_cpu, eps ;
+  double temps_initial, temps_final, temps_cpu;
 
   Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAssemblyAccuracy = %.4e \n", assemblyEpsilon) ;
   Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAssemblyRecompression = %.4e \n", recompressionEpsilon) ;
@@ -116,16 +115,14 @@ int testHLIBPRO(void) {
 
   ierr = MPI_Comm_rank(MPI_COMM_WORLD, &rank); CHKERRQ(ierr);
 
-  /* ===================================================================================== */
   /* Realise le produit matrice vecteur classique : A.rhs -> solCLA */
-  /* ===================================================================================== */
+
   Mpf_printf(MPI_COMM_WORLD, "\n**** Computing Classical product...\n") ;
   void *solCLA=NULL;
   ierr = produitClassique(&solCLA, MPI_COMM_WORLD) ; CHKERRQ(ierr) ;
 
-  /* ===================================================================================== */
   /* Cree la H-Matrice */
-  /* ===================================================================================== */
+
   temps_initial = getTime ();
   Mpf_printf(MPI_COMM_WORLD, "\n**** Creating HLIBpro Matrix...\n") ;
 
@@ -149,9 +146,9 @@ int testHLIBPRO(void) {
 
   double *points = testedModel==_bem ? createCylinder() : createPipe();
   // HLIBpro demands an array of pointers for the vertices
-  double**vertices = (double**) MpfCalloc( (size_t)nbPts, sizeof(double*) ); CHKPTRQ(vertices);
+  double**vertices = MpfCalloc( (size_t)nbPts, sizeof(double*) ); CHKPTRQ(vertices);
   for ( i = 0; i < nbPts; i++ )
-    vertices[i] = &points[3*i];
+    vertices[i] = &points[(size_t)3*i];
   hlib_coord_t coord = hlib_coord_import( (size_t)nbPts, 3, vertices, NULL, & info ); CHECK_INFO;
   hlib_clustertree_t ct = hlib_clt_build_bsp( coord, HLIB_BSP_CARD_MAX, maxLeafSize, & info ); CHECK_INFO;
   hlib_clt_print_ps( ct, "testHLIBpro_ct", & info ); CHECK_INFO;
@@ -163,7 +160,7 @@ int testHLIBPRO(void) {
 
   Mpf_printf(MPI_COMM_WORLD, "HLIBpro: building BEM matrix using ACA+\n" );
   hlib_acc_t acc = hlib_acc_fixed_eps( assemblyEpsilon );
-  contextTestFEMBEM *myCtx = (contextTestFEMBEM*)MpfCalloc(1, sizeof(contextTestFEMBEM)) ; CHKPTRQ(myCtx);
+  contextTestFEMBEM *myCtx = MpfCalloc(1, sizeof(contextTestFEMBEM)) ; CHKPTRQ(myCtx);
   hlib_matrix_t hmatrix = stype==DOUBLE_COMPLEX ?
         hlib_matrix_build_ccoeff( bct, ckernelHLIBpro, (void*)myCtx, compressionMethod, acc, symMatSolver, & info ) :
         hlib_matrix_build_coeff( bct, kernelHLIBpro, (void*)myCtx, compressionMethod, acc, symMatSolver, & info ); CHECK_INFO;
@@ -192,25 +189,22 @@ int testHLIBPRO(void) {
   hlib_vector_t vec_in = stype==DOUBLE_COMPLEX ? hlib_vector_cbuild( nbPts, & info ) : hlib_vector_build( nbPts, & info ); CHECK_INFO;
   hlib_vector_t vec_out= stype==DOUBLE_COMPLEX ? hlib_vector_cbuild( nbPts, & info ) : hlib_vector_build( nbPts, & info ); CHECK_INFO;
 
-  /* ===================================================================================== */
   /* Switch on the various HLIBpro tests */
-  /* ===================================================================================== */
+
   switch(testedAlgo) {
     case _gemvHLIBPRO:
 
-      /* ===================================================================================== */
       /* Appelle le produit mat.vec : A.rhs -> solHLIBpro */
-      /* ===================================================================================== */
 
       Mpf_printf(MPI_COMM_WORLD, "\n**** Computing HLIBpro product...\n") ;
-      void *solHLIBpro=(void*)MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solHLIBpro) ;
+      void *solHLIBpro = MpfCalloc((size_t)nbPts*nbRHS, complexALGO ? sizeof(Z_type) : sizeof(D_type)) ; CHKPTRQ(solHLIBpro) ;
       temps_initial = getTime ();
 
       for (i=0 ; i<nbRHS ; i++) {
         /* import the data into vec_in */
         stype==DOUBLE_COMPLEX ?
-              hlib_vector_cimport( vec_in, (void*)((char*)rhs+i*nbPts*sSize), & info ) :
-              hlib_vector_import( vec_in, (void*)((char*)rhs+i*nbPts*sSize), & info ); CHECK_INFO;
+              hlib_vector_cimport( vec_in, (void*)((char*)rhs+(size_t)i*nbPts*sSize), & info ) :
+              hlib_vector_import( vec_in, (void*)((char*)rhs+(size_t)i*nbPts*sSize), & info ); CHECK_INFO;
         /* bring into H-ordering */
         hlib_vector_permute( vec_in, hlib_clt_perm_e2i( ct, & info ), & info ); CHECK_INFO;
         /* Do the GEMV */
@@ -219,12 +213,13 @@ int testHLIBPRO(void) {
         hlib_vector_permute( vec_out, hlib_clt_perm_i2e( ct, & info ), & info ); CHECK_INFO;
         /* export the data out of vec_out */
         stype==DOUBLE_COMPLEX ?
-              hlib_vector_cexport( vec_out, (void*)((char*)solHLIBpro+i*nbPts*sSize), & info ):
-              hlib_vector_export( vec_out, (void*)((char*)solHLIBpro+i*nbPts*sSize), & info ); CHECK_INFO;
+              hlib_vector_cexport( vec_out, (void*)((char*)solHLIBpro+(size_t)i*nbPts*sSize), & info ):
+              hlib_vector_export( vec_out, (void*)((char*)solHLIBpro+(size_t)i*nbPts*sSize), & info ); CHECK_INFO;
       }
 
       if (rank) {
-        if (solHLIBpro) MpfFree(solHLIBpro) ; solHLIBpro=NULL ;
+        if (solHLIBpro) MpfFree(solHLIBpro) ;
+        solHLIBpro=NULL ;
       }
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
@@ -233,19 +228,19 @@ int testHLIBPRO(void) {
         ierr = displayArray("solHLIBpro", solHLIBpro, nbPts, nbRHS) ; CHKERRQ(ierr) ;
       }
 
-      /* ===================================================================================== */
       /* Compare les 2 produits matrice-vecteur */
-      /* ===================================================================================== */
-      Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-      ierr=computeRelativeError(solHLIBpro, solCLA, &eps) ; CHKERRQ(ierr) ;
 
-      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
-      if (solHLIBpro) MpfFree(solHLIBpro) ; solHLIBpro=NULL ;
+      Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
+      ierr=computeRelativeError(solHLIBpro, solCLA, relative_error); CHKERRQ(ierr);
+
+      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
+      if (solHLIBpro) MpfFree(solHLIBpro) ;
+      solHLIBpro=NULL ;
       break;
     case _solveHLIBPRO:
-      /* ===================================================================================== */
+
       /* Factorize the H-matrix */
-      /* ===================================================================================== */
+
       Mpf_printf(MPI_COMM_WORLD, "\n**** Factorizing HLIBpro...\n") ;
       temps_initial = getTime ();
 
@@ -263,7 +258,6 @@ int testHLIBPRO(void) {
           break;
         default:break;
       }
-
 
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
@@ -284,17 +278,16 @@ int testHLIBPRO(void) {
       Mpf_printf(MPI_COMM_WORLD, "Uncompressed size: %ld\n", fullsize/sSize);
       Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)bytesize/fullsize);
 
-      /* ===================================================================================== */
       /* Solve the system : A-1.solCLA -> solCLA */
-      /* ===================================================================================== */
+
       Mpf_printf(MPI_COMM_WORLD, "\n**** Solve HLIBpro...\n") ;
       temps_initial = getTime ();
 
       for (i=0 ; i<nbRHS ; i++) {
         /* import the data into vec_in */
         stype==DOUBLE_COMPLEX ?
-              hlib_vector_cimport( vec_in, (void*)((char*)solCLA+i*nbPts*sSize), & info ) :
-              hlib_vector_import( vec_in, (void*)((char*)solCLA+i*nbPts*sSize), & info ); CHECK_INFO;
+              hlib_vector_cimport( vec_in, (void*)((char*)solCLA+(size_t)i*nbPts*sSize), & info ) :
+              hlib_vector_import( vec_in, (void*)((char*)solCLA+(size_t)i*nbPts*sSize), & info ); CHECK_INFO;
         /* bring into H-ordering */
         hlib_vector_permute( vec_in, hlib_clt_perm_e2i( ct, & info ), & info ); CHECK_INFO;
         /* Do the Solve */
@@ -304,21 +297,20 @@ int testHLIBPRO(void) {
         hlib_vector_permute( vec_out, hlib_clt_perm_i2e( ct, & info ), & info ); CHECK_INFO;
         /* export the data out of vec_out */
         stype==DOUBLE_COMPLEX ?
-              hlib_vector_cexport( vec_out, (void*)((char*)solCLA+i*nbPts*sSize), & info ) :
-              hlib_vector_export( vec_out, (void*)((char*)solCLA+i*nbPts*sSize), & info ); CHECK_INFO;
+              hlib_vector_cexport( vec_out, (void*)((char*)solCLA+(size_t)i*nbPts*sSize), & info ) :
+              hlib_vector_export( vec_out, (void*)((char*)solCLA+(size_t)i*nbPts*sSize), & info ); CHECK_INFO;
       }
 
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
       Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolve = %f \n", temps_cpu) ;
 
-      /* ===================================================================================== */
       /* Compare the two vectors solCLA and rhs */
-      /* ===================================================================================== */
-      Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-      ierr=computeRelativeError(solCLA, rhs, &eps) ; CHKERRQ(ierr) ;
 
-      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", eps);
+      Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
+      ierr=computeRelativeError(solCLA, rhs, relative_error) ; CHKERRQ(ierr) ;
+
+      Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
       break;
     default:
       break;
@@ -334,19 +326,21 @@ int testHLIBPRO(void) {
 
   MpfFree(points); points=NULL;
   MpfFree(vertices); vertices=NULL;
-  if (myCtx) MpfFree(myCtx) ; myCtx=NULL ;
+  if (myCtx) MpfFree(myCtx) ;
+  myCtx=NULL ;
 
   hlib_done( & info ); CHECK_INFO;
 
   return 0;
 }
-/* ============================================================================================================ */
+
 #else
 int initHLIBPRO(int* argc, char*** argv) {
   return 0;
 }
-int testHLIBPRO(void) {
+int testHLIBPRO(double* relative_error) {
   Mpf_printf(MPI_COMM_WORLD, "No HLIBpro support.\n") ;
+  *relative_error = 0;
   return 0;
 }
 #endif

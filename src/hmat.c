@@ -5,7 +5,7 @@ int init_hmat_interface() {
   if(mpf_hmat_settings.interface_initialized)
     return 0;
   for(int i = HMAT_SIMPLE_PRECISION; i <= HMAT_DOUBLE_COMPLEX; i++) {
-    mpf_hmat_settings.interfaces[i] = (hmat_interface_t *) MpfCalloc(1, sizeof(hmat_interface_t));
+    mpf_hmat_settings.interfaces[i] = MpfCalloc(1, sizeof(hmat_interface_t));
     switch(mpf_hmat_settings.engine) {
       case mpf_hmat_seq: hmat_init_default_interface(mpf_hmat_settings.interfaces[i], i); break;
 #ifdef HMAT_HAVE_TOYRT
@@ -70,6 +70,12 @@ int readFlagsTestHMAT(int *argc, char ***argv) {
     ASSERTQ(divider_max>=divider_min);
   }
 
+  /* Flag to use HODLR storage and algorithms */
+  if (MpfArgHasName(argc, *argv, 1, "--hodlr")) {
+    use_hodlr=1;
+    Mpf_printf(MPI_COMM_WORLD, "Using HODLR\n") ;
+  }
+
   return 0;
 }
 
@@ -77,7 +83,7 @@ int readFlagsTestHMAT(int *argc, char ***argv) {
 void interactionKernel(void* user_context, int i, int j, void* result) {
   int ierr;
   double coord_i[3], coord_j[3];
-  Z_type Aij=Mpf_z_zero, Bij=Mpf_z_zero ;
+  double _Complex Aij = 0, Bij = 0;
   contextTestFEMBEM *myCtx = (contextTestFEMBEM *)user_context;
 
   // Update indices (if we compute only a sub-part of the whole matrix)
@@ -93,19 +99,18 @@ void interactionKernel(void* user_context, int i, int j, void* result) {
 
   // FEM part
   if (testedModel == _fembem || testedModel == _fem) {
-    ierr=computeKernelFEM(i, j, &Bij); CHKERRA(ierr);
-    Aij.r += Bij.r;
-    Aij.i += Bij.i;
+    ierr=computeKernelFEM(i, j, (Z_type*)&Bij); CHKERRA(ierr);
+    Aij += Bij;
   }
 
   switch(stype) {
     case SIMPLE_PRECISION:
     case DOUBLE_PRECISION:
-      *((double*)result) = Aij.r;
+      *((double*)result) = Aij;
       break;
     case SIMPLE_COMPLEX:
     case DOUBLE_COMPLEX:
-      *((Z_type*)result) = Aij;
+      *((double _Complex*)result) = Aij;
       break;
     default:
       SETERRA(1, "Unknown stype");
@@ -134,11 +139,11 @@ typedef struct {
 
 static void free_block_data(void *v) {
   block_data_t* p = (block_data_t*) v;
-  if (p->col_points) MpfFree(p->col_points); p->col_points=NULL;
-  if (p->row_points) MpfFree(p->row_points); p->row_points=NULL;
-  if (p->dof_col_used) MpfFree(p->dof_col_used); p->dof_col_used=NULL;
-  if (p->dof_row_used) MpfFree(p->dof_row_used); p->dof_row_used=NULL;
-  if (p) MpfFree(p); p=NULL;
+  if (p->col_points) MpfFree(p->col_points);
+  if (p->row_points) MpfFree(p->row_points);
+  if (p->dof_col_used) MpfFree(p->dof_col_used);
+  if (p->dof_row_used) MpfFree(p->dof_row_used);
+  if (p) MpfFree(p);
 }
 
 /** Callback for hmat block info */
@@ -198,8 +203,8 @@ prepare_hmat(int row_start,
   info->release_user_data = free_block_data;
 
   /* Arrays to store non-null rows and columns */
-  bdata->dof_row_used=(int*)MpfCalloc(row_count, sizeof(int)); CHKPTRA(bdata->dof_row_used);
-  bdata->dof_col_used=(int*)MpfCalloc(col_count, sizeof(int)); CHKPTRA(bdata->dof_col_used);
+  bdata->dof_row_used = MpfCalloc(row_count, sizeof(int)); CHKPTRA(bdata->dof_row_used);
+  bdata->dof_col_used = MpfCalloc(col_count, sizeof(int)); CHKPTRA(bdata->dof_col_used);
 
   /* precompute and store the coordinates of the points (rows and columns)
      and tag BEM rows and columns as non-null
@@ -285,7 +290,7 @@ advanced_compute_hmat(struct hmat_block_compute_context_t *b) {
     for (i = 0; i < b->row_count; ++i, dValues+=step, row_point++) { // Idem with dof_row_used[]
       int row = bdata->row_hmat2client ? bdata->row_hmat2client[i + b->row_start + bdata->row_start] : i + b->row_start + bdata->row_start;
       int row_g = row + myCtx->rowOffset;
-      Z_type Aij=Mpf_z_zero, Bij=Mpf_z_zero ;
+      double _Complex Aij = 0, Bij = 0;
 
       // BEM part
       if (row_g < nbPtsBEM && col_g < nbPtsBEM) {
@@ -294,19 +299,18 @@ advanced_compute_hmat(struct hmat_block_compute_context_t *b) {
 
       // FEM part
       if (testedModel == _fembem || testedModel == _fem) {
-        ierr=computeKernelFEM(row_g, col_g, &Bij); CHKERRA(ierr);
-        Aij.r += Bij.r;
-        Aij.i += Bij.i;
+        ierr=computeKernelFEM(row_g, col_g, (Z_type*)&Bij); CHKERRA(ierr);
+        Aij += Bij;
       }
 
       switch(stype) {
         case SIMPLE_PRECISION:
         case DOUBLE_PRECISION:
-          *((double*)dValues) = Aij.r;
+          *((double*)dValues) = Aij;
           break;
         case SIMPLE_COMPLEX:
         case DOUBLE_COMPLEX:
-          *((Z_type*)dValues) = Aij;
+          *(double _Complex*)dValues = Aij;
           break;
         default:
           SETERRA(1, "Unknown stype");
@@ -379,13 +383,12 @@ void computeDenseBlockFEMBEM_Cprec(int *LigInf, int *LigSup, int *ColInf, int *C
                                    int *___Inf, int *___Sup, int *iloc, int *jloc,
                                    int *tailleS, int *tailleL, void *bloc, void *context) {
   int id, ic, il, inxBloc ;
-  char *zbloc ;
   ASSERTA(context);
 
-  zbloc=(char*)MpfCalloc((size_t)(*tailleS)*(*___Sup - *___Inf), sizeof(double)*(complexALGO?2:1)); CHKPTRA(zbloc) ;
+  void * zbloc = MpfCalloc((size_t)(*tailleS)*(*___Sup - *___Inf), sizeof(double)*(complexALGO?2:1)); CHKPTRA(zbloc) ;
 
   /* Appelle la routine en double precision */
-  computeDenseBlockFEMBEM( LigInf, LigSup, ColInf, ColSup ,
+  computeDenseBlockFEMBEM( LigInf, LigSup, ColInf, ColSup,
                            ___Inf, ___Sup, iloc, jloc,
                            tailleS, tailleL, zbloc, context) ;
 
@@ -404,9 +407,9 @@ void computeDenseBlockFEMBEM_Cprec(int *LigInf, int *LigSup, int *ColInf, int *C
     }
   }
 
-  if (zbloc) MpfFree(zbloc) ; zbloc=NULL ;
+  MpfFree(zbloc);
 }
-/* ================================================================================== */
+
 #ifdef HAVE_HMAT
 HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
 
@@ -432,6 +435,10 @@ HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
   }
   else {
     clustering = hmat_create_clustering_median();
+    if(mpf_hmat_settings.max_leaf_size > 0) {
+      Mpf_printf(MPI_COMM_WORLD, "HMat maximum leaf size: %d\n", mpf_hmat_settings.max_leaf_size);
+      clustering = hmat_create_clustering_max_dof(clustering, mpf_hmat_settings.max_leaf_size);
+    }
     hmat_set_clustering_divider(clustering, divider);
     ct_builder = hmat_create_cluster_tree_builder( clustering );
   }
@@ -445,10 +452,15 @@ HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
   Mpf_printf(MPI_COMM_WORLD, "ClusterTree node count = %d\n", hmat_tree_nodes_count(cluster_tree));
 
   /* Create the H-matrix with this cluster tree and an admissibility criteria */
-  hmat_admissibility_param_t admissibility_param;
-  hmat_init_admissibility_param(&admissibility_param);
-  admissibility_param.eta = 3.0;
-  hmat_admissibility_t *admissibilityCondition = hmat_create_admissibility(&admissibility_param);
+  hmat_admissibility_t *admissibilityCondition;
+  if (use_hodlr)
+    admissibilityCondition = hmat_create_admissibility_hodlr();
+  else {
+    hmat_admissibility_param_t admissibility_param;
+    hmat_init_admissibility_param(&admissibility_param);
+    admissibility_param.eta = 3.0;
+    admissibilityCondition = hmat_create_admissibility(&admissibility_param);
+  }
 
   //  hmat_admissibility_t *admissibilityCondition = hmat_create_admissibility_standard(3.0);
   hmat_matrix_t* hmatrix = hi->create_empty_hmatrix_admissibility(cluster_tree, cluster_tree, symMatSolver, admissibilityCondition);
@@ -481,7 +493,7 @@ HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
     ctx.prepare = prepare_hmat;
     ctx.advanced_compute = advanced_compute_hmat;
   }
-  contextTestFEMBEM *myCtx = (contextTestFEMBEM*)MpfCalloc(1, sizeof(contextTestFEMBEM)) ; CHKPTRA(myCtx);
+  contextTestFEMBEM *myCtx = MpfCalloc(1, sizeof(contextTestFEMBEM)) ; CHKPTRA(myCtx);
   myCtx->colDim = nbPts;
   ctx.user_context = myCtx;
   hi->assemble_generic(hmatrix, &ctx);
@@ -506,9 +518,8 @@ void HMAT_destroy_matrix( hmat_interface_t *hi,
     hmat_delete_admissibility(hdesc->admissibilityCondition);
     hmat_delete_cluster_tree(hdesc->cluster_tree);
     hmat_delete_clustering(hdesc->clustering);
-    if (hdesc->myCtx) MpfFree(hdesc->myCtx) ; hdesc->myCtx=NULL ;
+    if (hdesc->myCtx) MpfFree(hdesc->myCtx);
     MpfFree(hdesc);
   }
 }
 #endif
-/* ================================================================================== */
