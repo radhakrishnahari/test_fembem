@@ -1017,9 +1017,6 @@ int SCAB_Init(int* argc, char*** argv) {
     // Activate warnings and errors in Chameleon
     ierr = CHAMELEON_Enable(CHAMELEON_WARNINGS); CHKERRQ(ierr);
 
-    // Increase maximum tiles number in Chameleon (2**27=134M, allowing approx. 3,7 Mdof with a tile size of 320, but allowing only 8 differents Chameleon matrices to be created)
-    CHAMELEON_user_tag_size(31, 27);
-
     chameleon_initialized=1;
 #else
     SETERRQ(1, "CHAMELEON solver not available");
