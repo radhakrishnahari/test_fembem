@@ -133,7 +133,7 @@ CHAM_desc_t     **descA )
   CHKERRQ(ierr);
 
   // Assembly driven by chameleon and using the callback CHAMELEON_build_callback_FEMBEM() defined above
-  ierr = CHAMELEON_map_Tile( uplo, *descA,
+  ierr = CHAMELEON_map_Tile( ChamW, uplo, *descA,
                              CHAMELEON_build_callback_FEMBEM, myCtx );
   CHKERRQ(ierr);
 

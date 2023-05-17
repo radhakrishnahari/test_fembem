@@ -191,7 +191,7 @@ hmat_interface_t *hi )
      */
 #if 1
   cham_uplo_t uplo = symMatSolver ? ChamLower : ChamUpperLower;
-  ierr = CHAMELEON_map_Tile( uplo, descA,
+  ierr = CHAMELEON_map_Tile( ChamW, uplo, descA,
                              HCHAMELEON_build_callback_FEMBEM, hdescA );
 #else
   tile = descA->tiles;
@@ -403,7 +403,7 @@ hmat_info_t HCHAMELEON_getinfo( HCHAM_desc_t *hdesc )
   };
   cham_uplo_t uplo = symMatSolver ? ChamLower : ChamUpperLower;
 
-  CHAMELEON_map_Tile( uplo, hdesc->super,
+  CHAMELEON_map_Tile( ChamR, uplo, hdesc->super,
                       HCHAMELEON_map_getinfo, &op_args );
 
   MPI_Allreduce( &(op_args.compress_size), &ginfo.compressed_size, 1,
