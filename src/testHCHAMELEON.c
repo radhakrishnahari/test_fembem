@@ -38,7 +38,7 @@ int testHCHAMELEON(double * relative_error) {
 
   /* Cree la H-Matrice */
 
-  testFEMBEM_initChameleon( (cham_flttype_t)stype );
+  testFEMBEM_initChameleon( stype );
   CHAMELEON_Enable( CHAMELEON_GENERIC ); // Summa is using lacpy that is not supported for hmat yet
 
   /* Get the default NB parameter */

@@ -9,7 +9,7 @@ int (*CHAMELEON_getrf_nopiv_Tile)( CHAM_desc_t * )                       = NULL;
 int (*CHAMELEON_getrs_nopiv_Tile)( CHAM_desc_t *, CHAM_desc_t * )        = NULL; // LU Solve
 
 int
-testFEMBEM_initChameleon( cham_flttype_t stype ) {
+testFEMBEM_initChameleon( ScalarType stype ) {
   int ierr = 0;
 
   /* Set the scalar type and the functions used by CHAMELEON */

@@ -289,7 +289,7 @@ extern int (*CHAMELEON_getrf_nopiv_Tile)( CHAM_desc_t * );
 extern int (*CHAMELEON_getrs_nopiv_Tile)( CHAM_desc_t *, CHAM_desc_t * );
 extern int (*CHAMELEON_build_Tile)( cham_uplo_t, CHAM_desc_t *, void *, void* );
 
-int testFEMBEM_initChameleon( cham_flttype_t stype );
+int testFEMBEM_initChameleon( ScalarType stype );
 int CHAMELEON_gemm_Tile( CHAM_desc_t *descA, CHAM_desc_t *descX, CHAM_desc_t *descY );
 
 int CHAMELEON_generate_matrix( cham_flttype_t flttype, int NB, int PQ[2],

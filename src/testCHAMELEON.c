@@ -16,7 +16,7 @@ int testCHAMELEON(double * relative_error) {
 
   /* Cree la Matrice CHAMELEON */
 
-  testFEMBEM_initChameleon( (cham_flttype_t)stype );
+  testFEMBEM_initChameleon( stype );
 
   /* Get the default NB parameter */
   int NB ;
