@@ -100,6 +100,10 @@ int main(int argc, char **argv) {
     testedAlgo = _gemvHCHAMELEON ;
     printf("Testing : gemv H-CHAMELEON.\n") ;
   }
+  if (MpfArgHasName(&argc, argv, 1, "-hellocompose") > 0) {
+    testedAlgo = _helloCOMPOSE ;
+    printf("Testing : HELLO COMPOSE.\n") ;
+  }
   if (MpfArgHasName(&argc, argv, 1, "-solvehchameleon") > 0) {
     testedAlgo = _solveHCHAMELEON ;
     printf("Testing : solve H-CHAMELEON.\n") ;
@@ -123,6 +127,8 @@ int main(int argc, char **argv) {
     case _solveHCHAMELEON: // Add "--chameleon" in the command line if it is not yet there
       if (!MpfArgHasName(&argc, argv, 0, "--chameleon")) argv[argc++]="--chameleon";
       break;
+    case _helloCOMPOSE:
+    break;
     case _undefined:
     default:
       SETERRQ(1, "No algorithm selected. Please choose one (use -h/--help for usage).");
@@ -157,7 +163,9 @@ int main(int argc, char **argv) {
 #endif
       ierr = init_hmat_interface(); CHKERRQ(ierr);
       break;
-    case _undefined:
+  case _helloCOMPOSE:
+    break;
+  case _undefined:
     default:
       SETERRQ(1, "No algorithm selected. Please choose one (use -h/--help for usage).");
       break;
@@ -370,6 +378,11 @@ int main(int argc, char **argv) {
     case _solveHCHAMELEON:
       ierr = testHCHAMELEON(&relative_error); CHKERRQ(ierr);
       break;
+    case _helloCOMPOSE:
+      maphyspp_say_hello();
+      relative_error = 1e-15;
+      ierr = 0;
+    break;
     default:
       SETERRQ(1, "Unknown algorithm=%d", testedAlgo);
       break;

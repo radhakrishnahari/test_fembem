@@ -10,7 +10,7 @@ if(CMAKE_BUILD_TYPE MATCHES "^CMAKE_BUILD_TYPE$")
     set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS "" Release Debug RelWithDebInfo MinSizeRel)
 endif()
 
-project(test_fembem C CXX)
+project(test_fembem C CXX Fortran)
 string(TOUPPER ${PROJECT_NAME} PROJECT_NAME_UPPER)
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/CMake")
 include_directories(${PROJECT_BINARY_DIR};${PROJECT_SOURCE_DIR}/include)
@@ -133,6 +133,22 @@ if(HLIBPRO_FOUND)
 endif(HLIBPRO_FOUND)
 
 # ========================
+# MAPHYS++
+# ========================
+# compile your example
+if ( NOT TARGET MAPHYSPP::maphyspp )
+  find_package(maphyspp)
+  if(maphyspp_FOUND)
+    message(STATUS "Found maphys++")
+    set(HAVE_MAPHYSPP TRUE)
+    set(CMAKE_CXX_STANDARD 20)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+  endif()
+else()
+  set(HAVE_MAPHYSPP TRUE)
+endif()
+
+# ========================
 # Lib M
 # ========================
 find_library(M_LIBRARIES m)
@@ -154,7 +170,7 @@ configure_file("${PROJECT_SOURCE_DIR}/CMake/config.h.in" "${CMAKE_CURRENT_BINARY
 # ============================
 # Generation of executables
 # ============================
-file(GLOB_RECURSE TEST_SOURCES RELATIVE ${PROJECT_SOURCE_DIR} src/*.c include/*.h)
+file(GLOB_RECURSE TEST_SOURCES RELATIVE ${PROJECT_SOURCE_DIR} src/*.c src/*cpp include/*.h)
 add_executable(test_FEMBEM ${TEST_SOURCES})
 
 if(HAVE_HMAT)
@@ -183,6 +199,10 @@ set_target_properties(test_FEMBEM PROPERTIES INSTALL_RPATH_USE_LINK_PATH True )
 if ( M_LIBRARIES )
   target_link_libraries(test_FEMBEM PUBLIC ${M_LIBRARIES} )
 endif()
+
+if(maphyspp_FOUND)
+  target_link_libraries(test_FEMBEM PUBLIC PRIVATE MAPHYSPP::maphyspp)
+endif(maphyspp_FOUND)
 
 # ========================
 # INSTALL

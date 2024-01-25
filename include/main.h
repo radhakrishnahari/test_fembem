@@ -139,7 +139,8 @@ enum algo {
   _solveHLIBPRO,
   _gemvHCHAMELEON,
   _gemmHCHAMELEON,
-  _solveHCHAMELEON
+  _solveHCHAMELEON,
+  _helloCOMPOSE
 } ;
 
 /*! \brief  Algorithms that we want to test. */
@@ -279,6 +280,16 @@ int testCHAMELEON(double * relative_error);
 int testHLIBPRO(double * relative_error);
 int initHLIBPRO(int* argc, char*** argv) ;
 int testHCHAMELEON(double * relative_error);
+
+#if defined __cplusplus
+extern "C" {
+#endif
+
+void maphyspp_say_hello();
+#if defined __cplusplus
+}
+#endif
+
 #ifdef HAVE_CHAMELEON
 extern cham_flttype_t chameleonType;
 extern int (*CHAMELEON_sytrf_Tile)( cham_uplo_t, CHAM_desc_t * );
