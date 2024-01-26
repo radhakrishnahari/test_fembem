@@ -129,6 +129,10 @@ int printHelp() {
          "     --hlibpro-ncpus: Number of CPUs (default is OMP_NUM_THREADS if it is set, 12 otherwise)\n"
          "\n"
        #endif
+       #ifdef HAVE_COMPOSE
+	 // Options for compose
+	 //"\n"
+       #endif
          "     -h/--help: Display this help\n\n");
 
   return 0;
