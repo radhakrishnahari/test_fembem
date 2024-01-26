@@ -64,6 +64,12 @@ int printHelp() {
        #else
          "     HLIBPRO solver support not available.\n"
        #endif
+       #ifdef HAVE_COMPOSE
+         "     -gemvcompose: gemv COMPOSE.\n"
+         "     -solvecompose: solve COMPOSE.\n"
+       #else
+         "     COMPOSE solver support not available.\n"
+       #endif
          "\n"
        #ifdef HAVE_HMAT
          "     Options for HMAT tests\n"

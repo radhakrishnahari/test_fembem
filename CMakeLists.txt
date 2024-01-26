@@ -140,12 +140,12 @@ if ( NOT TARGET MAPHYSPP::maphyspp )
   find_package(maphyspp)
   if(maphyspp_FOUND)
     message(STATUS "Found maphys++")
-    set(HAVE_MAPHYSPP TRUE)
+    set(HAVE_COMPOSE TRUE)
     set(CMAKE_CXX_STANDARD 20)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
   endif()
 else()
-  set(HAVE_MAPHYSPP TRUE)
+  set(HAVE_COMPOSE TRUE)
 endif()
 
 # ========================
@@ -201,7 +201,7 @@ if ( M_LIBRARIES )
 endif()
 
 if(maphyspp_FOUND)
-  target_link_libraries(test_FEMBEM PUBLIC PRIVATE MAPHYSPP::maphyspp)
+  target_link_libraries(test_FEMBEM PUBLIC MAPHYSPP::maphyspp)
 endif(maphyspp_FOUND)
 
 # ========================

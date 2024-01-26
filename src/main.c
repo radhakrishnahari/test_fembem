@@ -100,9 +100,13 @@ int main(int argc, char **argv) {
     testedAlgo = _gemvHCHAMELEON ;
     printf("Testing : gemv H-CHAMELEON.\n") ;
   }
-  if (MpfArgHasName(&argc, argv, 1, "-hellocompose") > 0) {
-    testedAlgo = _helloCOMPOSE ;
-    printf("Testing : HELLO COMPOSE.\n") ;
+  if (MpfArgHasName(&argc, argv, 1, "-gemvcompose") > 0) {
+    testedAlgo = _gemvCOMPOSE ;
+    printf("Testing : gemv COMPOSE.\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "-solvecompose") > 0) {
+    testedAlgo = _solveCOMPOSE ;
+    printf("Testing : solve COMPOSE.\n") ;
   }
   if (MpfArgHasName(&argc, argv, 1, "-solvehchameleon") > 0) {
     testedAlgo = _solveHCHAMELEON ;
@@ -127,7 +131,9 @@ int main(int argc, char **argv) {
     case _solveHCHAMELEON: // Add "--chameleon" in the command line if it is not yet there
       if (!MpfArgHasName(&argc, argv, 0, "--chameleon")) argv[argc++]="--chameleon";
       break;
-    case _helloCOMPOSE:
+    case _gemvCOMPOSE:
+    case _solveCOMPOSE:
+      // nothing
     break;
     case _undefined:
     default:
@@ -163,7 +169,8 @@ int main(int argc, char **argv) {
 #endif
       ierr = init_hmat_interface(); CHKERRQ(ierr);
       break;
-  case _helloCOMPOSE:
+    case _gemvCOMPOSE:
+    case _solveCOMPOSE:
     break;
   case _undefined:
     default:
@@ -378,10 +385,9 @@ int main(int argc, char **argv) {
     case _solveHCHAMELEON:
       ierr = testHCHAMELEON(&relative_error); CHKERRQ(ierr);
       break;
-    case _helloCOMPOSE:
-      maphyspp_say_hello();
-      relative_error = 1e-15;
-      ierr = 0;
+    case _gemvCOMPOSE:
+    case _solveCOMPOSE:
+      ierr = testCOMPOSE(&relative_error);  CHKERRQ(ierr);
     break;
     default:
       SETERRQ(1, "Unknown algorithm=%d", testedAlgo);
