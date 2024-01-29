@@ -38,6 +38,8 @@ template<typename Scalar>
 int testCOMPOSE_Scalar(double * relative_error){
 
   int ierr = 0;
+  double temps_initial, temps_final, temps_cpu;
+  size_t vectorSize = (size_t)nbPts*nbRHS*(complexALGO?2:1);
 
   /* Realise le produit matrice vecteur classique : A.rhs -> solCLA */
 
@@ -52,6 +54,9 @@ int testCOMPOSE_Scalar(double * relative_error){
   std::memset(myCtx.get(), 0, sizeof(contextTestFEMBEM));
   myCtx->colDim = N;
 
+  temps_initial = getTime ();
+  Mpf_printf( MPI_COMM_WORLD, "\n**** Creating COMPOSE ...\n" );
+
   int row_min = 1;
   int row_max = N;
   int col_min = 1;
@@ -61,13 +66,83 @@ int testCOMPOSE_Scalar(double * relative_error){
 
   (simplePrec ?
    computeDenseBlockFEMBEM_Cprec :
-   computeDenseBlockFEMBEM_Cprec)(&row_min, &row_max, &col_min, &col_max,
+   computeDenseBlockFEMBEM)(&row_min, &row_max, &col_min, &col_max,
 				  &Mpf_i_zero, &Mpf_i_one, &Mpf_i_one, &Mpf_i_one,
 				  &size_of_buffer, &ld, (void *) get_ptr(A), (void *) myCtx.get());
 
-  const int nrows_show = std::min(N, 5);
-  auto A_first_block = A.get_block_view(0, 0, nrows_show, nrows_show);
-  A_first_block.display("First block");
+  if(symMatSolver){
+    if(symMatContent == 1){
+      A.set_property(MatrixSymmetry::symmetric);
+    } else if(symMatContent == 2){
+      A.set_spd(MatrixStorage::full);
+    }
+  }
+
+  temps_final = getTime ();
+  temps_cpu = temps_final - temps_initial ;
+  if ( verboseTest ) {
+    std::cout << A.properties_str() << '\n';
+    const int nrows_show = std::min(N, 5);
+    auto A_first_block = A.get_block_view(0, 0, nrows_show, nrows_show);
+    A_first_block.display("First block");
+  }
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCOMPOSECreation = %f \n", temps_cpu) ;
+
+  if (computeNorm) {
+    temps_initial = getTime();
+    Mpf_printf(MPI_COMM_WORLD, "Norm: %.16g\n", A.norm());
+    temps_final = getTime ();
+    temps_cpu = temps_final - temps_initial ;
+    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuNorm = %f \n", temps_cpu) ;
+  }
+
+  DenseMatrix<Scalar> B;
+  DenseMatrix<Scalar> X;
+  void *solHMAT = nullptr;
+
+  switch(testedAlgo){
+  case _gemvCOMPOSE:
+
+    Mpf_printf(MPI_COMM_WORLD, "\n**** Computing CHAMELEON product...\n") ;
+    temps_initial = getTime();
+
+    if (simplePrec)
+      doubleToSimple(rhs, vectorSize);
+
+    B = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) rhs, N);
+    //B.display("B");
+
+    solHMAT = MpfCalloc(vectorSize, sizeof(D_type)) ; C_CHKPTRQ(solHMAT) ;
+    X = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) solHMAT, N);
+
+    X = A * B;
+
+    temps_final = getTime();
+    temps_cpu = temps_final - temps_initial ;
+
+    if (simplePrec) {
+      simpleToDouble(solHMAT, vectorSize);
+      simpleToDouble(rhs, vectorSize);
+    }
+
+    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuGEMVCOMPOSE= %f \n", temps_cpu) ;
+
+    /* Compare les 2 produits matrice-vecteur */
+
+    Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
+    ierr=computeRelativeError(solHMAT, solCLA, relative_error); C_CHKERRQ(ierr);
+
+    Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
+
+    if (solHMAT) MpfFree(solHMAT);
+
+    break;
+
+  case _solveCHAMELEON:
+    break;
+  default:
+    break;
+  }
 
   *relative_error = 1e-15;
   return 0;
