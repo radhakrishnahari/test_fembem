@@ -52,7 +52,7 @@ int testCOMPOSE_FEM(double * relative_error){
   double temps_initial, temps_final, temps_cpu;
   size_t vectorSize = (size_t) nbPts*nbRHS*(complexALGO?2:1);
 
-  /* Realise le produit matrice vecteur classique : A.rhs -> solCLA */
+  // Realise le produit matrice vecteur classique : A.rhs -> solCLA
 
   Mpf_printf(MPI_COMM_WORLD, "\n**** Computing Classical product...\n") ;
   void *solCLA=NULL;
@@ -96,6 +96,8 @@ int testCOMPOSE_FEM(double * relative_error){
     }
     k++;
   }
+
+  free(matComp);
 
   SparseMatrixCOO<Scalar> A(N, N, static_cast<size_t>(nnz), std::move(Ai), std::move(Aj), std::move(Av));
 
