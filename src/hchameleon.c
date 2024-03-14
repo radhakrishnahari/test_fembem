@@ -202,7 +202,7 @@ hmat_interface_t *hi )
   op.cudafunc = NULL;
   op.hipfunc  = NULL;
 
-  ierr = CHAMELEON_map_Tile( uplo, 1, &data, &op, hdescA );
+  ierr = CHAMELEON_mapv_Tile( uplo, 1, &data, &op, hdescA );
   CHKERRQ(ierr);
 #else
   tile = descA->tiles;
@@ -428,7 +428,7 @@ hmat_info_t HCHAMELEON_getinfo( HCHAM_desc_t *hdesc )
   op.cudafunc = NULL;
   op.hipfunc  = NULL;
 
-  CHAMELEON_map_Tile( uplo, 1, &data, &op, &op_args );
+  CHAMELEON_mapv_Tile( uplo, 1, &data, &op, &op_args );
 
   MPI_Allreduce( &(op_args.compress_size), &ginfo.compressed_size, 1,
                  MPI_UNSIGNED_LONG, MPI_SUM, MPI_COMM_WORLD );

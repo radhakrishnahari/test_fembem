@@ -144,7 +144,7 @@ CHAM_desc_t     **descA )
   op.cudafunc = NULL;
   op.hipfunc  = NULL;
 
-  ierr = CHAMELEON_map_Tile( uplo, 1, &data, &op, myCtx );
+  ierr = CHAMELEON_mapv_Tile( uplo, 1, &data, &op, myCtx );
   CHKERRQ(ierr);
 
   MpfFree( myCtx );
