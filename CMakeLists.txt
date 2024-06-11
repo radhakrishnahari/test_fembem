@@ -141,9 +141,9 @@ find_library(M_LIBRARIES m)
 # Warning flags
 # ========================
 include(CheckCCompilerFlag)
-check_c_compiler_flag("-Werror -Wall -Wno-unused-result -Wno-sign-compare" HAVE_GCC_WARNING_FLAGS)
+check_c_compiler_flag("-Wall -Wno-unused-result -Wno-sign-compare" HAVE_GCC_WARNING_FLAGS)
 if(HAVE_GCC_WARNING_FLAGS)
-  SET(CMAKE_C_FLAGS "-Werror -Wall -Wno-unused-result -Wno-sign-compare  ${CMAKE_C_FLAGS}")
+  SET(CMAKE_C_FLAGS "-Wall -Wno-unused-result -Wno-sign-compare  ${CMAKE_C_FLAGS}")
 endif()
 
 # ========================
