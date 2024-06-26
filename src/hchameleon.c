@@ -313,20 +313,28 @@ TCORE_uncompress( HCHAM_desc_t *hdescA,
     int (*CORE_lacpy)( cham_uplo_t, int, int,
                        const void *, int, void *, int ) = NULL;
     switch( hdescA->super->dtyp ) {
+#if defined(CHAMELEON_PREC_S)
       case ChamRealFloat:
         CORE_lacpy = (core_lacpy_fct_t)CORE_slacpy;
         break ;
+#endif
+#if defined(CHAMELEON_PREC_D)
       case ChamRealDouble:
         CORE_lacpy = (core_lacpy_fct_t)CORE_dlacpy;
         break ;
+#endif
+#if defined(CHAMELEON_PREC_C)
       case ChamComplexFloat:
         CORE_lacpy = (core_lacpy_fct_t)CORE_clacpy;
         break ;
+#endif
+#if defined(CHAMELEON_PREC_Z)
       case ChamComplexDouble:
         CORE_lacpy = (core_lacpy_fct_t)CORE_zlacpy;
         break ;
+#endif
       default :
-        //SETERRQ(1, "HCHAMELEON_uncompress_matrix: unknown scalar type\n") ;
+        SETERRQ(1, "HCHAMELEON_uncompress_matrix: unknown scalar type\n") ;
         break ;
     }
     CORE_lacpy( ChamUpperLower, tileA->m, tileA->n,
