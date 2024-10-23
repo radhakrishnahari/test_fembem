@@ -28,14 +28,14 @@ char * C_FILE = const_cast<char *>(__FILE__);
 /*! \brief Evaluates the expression x, if it is false then it displays an error message and aborts the code. */
 #define C_ASSERTA(x) { if (!(x)) { C_SETERRA(1, "Assert failure %s", #x); }}
 
-#include <maphys.hpp>
-#include <maphys/solver/GMRES.hpp>
+#include <composyx.hpp>
+#include <composyx/solver/GMRES.hpp>
 #include <memory>
 #include <cstring>
 #include <string>
 #include <span>
 
-using namespace maphys;
+using namespace composyx;
 
 template<typename Scalar>
 struct nonzero_type { using type = std::false_type; };
@@ -84,8 +84,8 @@ int testCOMPOSYX_FEM(double * relative_error){
 
   std::span<NonZero> matspan(matComp, nnz);
 
-  IndexArray<int> Ai(nnz), Aj(nnz);
-  IndexArray<Scalar> Av(nnz);
+  std::vector<int> Ai(nnz), Aj(nnz);
+  std::vector<Scalar> Av(nnz);
   int k = 0;
   for(auto elt : matspan){
     Ai[k] = elt.i; Aj[k] = elt.j;
@@ -311,7 +311,7 @@ int testCOMPOSYX_BEM(double * relative_error){
       Mpf_printf(MPI_COMM_WORLD, "\n\n**** Factorizing COMPOSYX Mat...\n") ;
       temps_initial = getTime();
 
-      auto solver = ~A;
+      BlasSolver<DenseMatrix<Scalar>, DenseMatrix<Scalar>> solver(A);
       solver.factorize();
 
       temps_final = getTime();

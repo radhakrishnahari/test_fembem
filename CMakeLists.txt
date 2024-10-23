@@ -133,13 +133,13 @@ if(HLIBPRO_FOUND)
 endif(HLIBPRO_FOUND)
 
 # ========================
-# MAPHYS++
+# COMPOSYX
 # ========================
 # compile your example
-if ( NOT TARGET MAPHYSPP::maphyspp )
-  find_package(maphyspp)
-  if(maphyspp_FOUND)
-    message(STATUS "Found maphys++")
+if ( NOT TARGET COMPOSYX::composyx )
+  find_package(composyx)
+  if(composyx_FOUND)
+    message(STATUS "Found composyx")
     set(HAVE_COMPOSYX TRUE)
     set(CMAKE_CXX_STANDARD 20)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -200,9 +200,9 @@ if ( M_LIBRARIES )
   target_link_libraries(test_FEMBEM PUBLIC ${M_LIBRARIES} )
 endif()
 
-if(maphyspp_FOUND)
-  target_link_libraries(test_FEMBEM PUBLIC MAPHYSPP::maphyspp)
-endif(maphyspp_FOUND)
+if(composyx_FOUND)
+  target_link_libraries(test_FEMBEM PUBLIC COMPOSYX::composyx)
+endif()
 
 # ========================
 # INSTALL
