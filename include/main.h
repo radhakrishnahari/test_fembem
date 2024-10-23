@@ -145,8 +145,8 @@ enum algo {
   _gemvHCHAMELEON,
   _gemmHCHAMELEON,
   _solveHCHAMELEON,
-  _gemvCOMPOSE,
-  _solveCOMPOSE
+  _gemvCOMPOSYX,
+  _solveCOMPOSYX
 } ;
 
 /*! \brief  Algorithms that we want to test. */
@@ -286,7 +286,7 @@ int testCHAMELEON(double * relative_error);
 int testHLIBPRO(double * relative_error);
 int initHLIBPRO(int* argc, char*** argv) ;
 int testHCHAMELEON(double * relative_error);
-int testCOMPOSE(double * relative_error);
+int testCOMPOSYX(double * relative_error);
 
 #ifdef HAVE_CHAMELEON
 extern cham_flttype_t chameleonType;

@@ -1,8 +1,8 @@
 #include "main.h"
 
-/*! \brief Runs the test using COMPOSE solver
+/*! \brief Runs the test using COMPOSYX solver
  */
-#if defined(HAVE_COMPOSE)
+#if defined(HAVE_COMPOSYX)
 
 char * C_PACKAGE_NAME = const_cast<char *>(PACKAGE_NAME) ;
 char * C_FILE = const_cast<char *>(__FILE__);
@@ -45,7 +45,7 @@ template<> struct nonzero_type<std::complex<float>> { using type = CnonZero; };
 template<> struct nonzero_type<std::complex<double>> { using type = ZnonZero; };
 
 template<typename Scalar>
-int testCOMPOSE_FEM(double * relative_error){
+int testCOMPOSYX_FEM(double * relative_error){
 
   using NonZero = typename nonzero_type<Scalar>::type;
 
@@ -66,7 +66,7 @@ int testCOMPOSE_FEM(double * relative_error){
   myCtx->colDim = N;
 
   temps_initial = getTime ();
-  Mpf_printf( MPI_COMM_WORLD, "\n**** Creating COMPOSE ...\n" );
+  Mpf_printf( MPI_COMM_WORLD, "\n**** Creating COMPOSYX ...\n" );
 
   int row_min = 1;
   int row_max = N;
@@ -104,16 +104,16 @@ int testCOMPOSE_FEM(double * relative_error){
 
   temps_final = getTime();
   temps_cpu = temps_final - temps_initial ;
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCOMPOSECreation = %f \n", temps_cpu) ;
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCOMPOSYXCreation = %f \n", temps_cpu) ;
 
   DenseMatrix<Scalar> B;
   DenseMatrix<Scalar> X;
-  void *solCOMPOSE = nullptr;
+  void *solCOMPOSYX = nullptr;
 
   switch(testedAlgo){
-  case _gemvCOMPOSE:
+  case _gemvCOMPOSYX:
 
-    Mpf_printf(MPI_COMM_WORLD, "\n**** Computing COMPOSE product...\n") ;
+    Mpf_printf(MPI_COMM_WORLD, "\n**** Computing COMPOSYX product...\n") ;
     temps_initial = getTime();
 
     if (simplePrec)
@@ -121,8 +121,8 @@ int testCOMPOSE_FEM(double * relative_error){
 
     B = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) rhs, N);
 
-    solCOMPOSE = MpfCalloc(vectorSize, sizeof(D_type)) ; C_CHKPTRQ(solCOMPOSE) ;
-    X = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) solCOMPOSE, N);
+    solCOMPOSYX = MpfCalloc(vectorSize, sizeof(D_type)) ; C_CHKPTRQ(solCOMPOSYX) ;
+    X = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) solCOMPOSYX, N);
 
     X = A * B;
 
@@ -130,26 +130,26 @@ int testCOMPOSE_FEM(double * relative_error){
     temps_cpu = temps_final - temps_initial ;
 
     if (simplePrec) {
-      simpleToDouble(solCOMPOSE, vectorSize);
+      simpleToDouble(solCOMPOSYX, vectorSize);
       simpleToDouble(rhs, vectorSize);
     }
 
-    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuGEMVCOMPOSE= %f \n", temps_cpu) ;
+    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuGEMVCOMPOSYX= %f \n", temps_cpu) ;
 
     // Compare les 2 produits matrice-vecteur
 
     Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-    ierr=computeRelativeError(solCOMPOSE, solCLA, relative_error); C_CHKERRQ(ierr);
+    ierr=computeRelativeError(solCOMPOSYX, solCLA, relative_error); C_CHKERRQ(ierr);
 
     Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
 
-    if(solCOMPOSE) MpfFree(solCOMPOSE);
+    if(solCOMPOSYX) MpfFree(solCOMPOSYX);
 
     break;
 
-  case _solveCOMPOSE:
+  case _solveCOMPOSYX:
     {
-      Mpf_printf(MPI_COMM_WORLD, "\n\n**** Factorizing COMPOSE Mat...\n") ;
+      Mpf_printf(MPI_COMM_WORLD, "\n\n**** Factorizing COMPOSYX Mat...\n") ;
       temps_initial = getTime();
 
       Pastix<SparseMatrixCOO<Scalar>, DenseMatrix<Scalar>> solver(A);
@@ -167,7 +167,7 @@ int testCOMPOSE_FEM(double * relative_error){
       temps_final = getTime();
       temps_cpu = temps_final - temps_initial;
 
-      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCOMPOSEFacto = %f \n", temps_cpu) ;
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCOMPOSYXFacto = %f \n", temps_cpu) ;
       temps_initial = getTime();
 
       if (simplePrec)
@@ -175,8 +175,8 @@ int testCOMPOSE_FEM(double * relative_error){
 
       B = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) solCLA, N);
 
-      solCOMPOSE = MpfCalloc(vectorSize, sizeof(D_type)) ; C_CHKPTRQ(solCOMPOSE) ;
-      X = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) solCOMPOSE, N);
+      solCOMPOSYX = MpfCalloc(vectorSize, sizeof(D_type)) ; C_CHKPTRQ(solCOMPOSYX) ;
+      X = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) solCOMPOSYX, N);
 
       X = solver * B;
 
@@ -184,13 +184,13 @@ int testCOMPOSE_FEM(double * relative_error){
       temps_cpu = temps_final - temps_initial;
 
       if (simplePrec) {
-	simpleToDouble(solCOMPOSE, vectorSize);
+	simpleToDouble(solCOMPOSYX, vectorSize);
       }
 
-      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolveCOMPOSE = %f \n", temps_cpu);
-      // Compare the two vectors solCOMPOSE and rhs
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolveCOMPOSYX = %f \n", temps_cpu);
+      // Compare the two vectors solCOMPOSYX and rhs
       Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-      ierr=computeRelativeError(solCOMPOSE, rhs, relative_error) ; C_CHKERRQ(ierr) ;
+      ierr=computeRelativeError(solCOMPOSYX, rhs, relative_error) ; C_CHKERRQ(ierr) ;
       Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
     }
 
@@ -203,7 +203,7 @@ int testCOMPOSE_FEM(double * relative_error){
 }
 
 template<typename Scalar>
-int testCOMPOSE_BEM(double * relative_error){
+int testCOMPOSYX_BEM(double * relative_error){
 
   int ierr = 0;
   double temps_initial, temps_final, temps_cpu;
@@ -223,7 +223,7 @@ int testCOMPOSE_BEM(double * relative_error){
   myCtx->colDim = N;
 
   temps_initial = getTime ();
-  Mpf_printf( MPI_COMM_WORLD, "\n**** Creating COMPOSE ...\n" );
+  Mpf_printf( MPI_COMM_WORLD, "\n**** Creating COMPOSYX ...\n" );
 
   int row_min = 1;
   int row_max = N;
@@ -254,7 +254,7 @@ int testCOMPOSE_BEM(double * relative_error){
     auto A_first_block = A.get_block_view(0, 0, nrows_show, nrows_show);
     A_first_block.display("First block 5x5");
   }
-  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCOMPOSECreation = %f \n", temps_cpu) ;
+  Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCOMPOSYXCreation = %f \n", temps_cpu) ;
 
   if (computeNorm) {
     temps_initial = getTime();
@@ -266,12 +266,12 @@ int testCOMPOSE_BEM(double * relative_error){
 
   DenseMatrix<Scalar> B;
   DenseMatrix<Scalar> X;
-  void *solCOMPOSE = nullptr;
+  void *solCOMPOSYX = nullptr;
 
   switch(testedAlgo){
-  case _gemvCOMPOSE:
+  case _gemvCOMPOSYX:
 
-    Mpf_printf(MPI_COMM_WORLD, "\n**** Computing COMPOSE product...\n") ;
+    Mpf_printf(MPI_COMM_WORLD, "\n**** Computing COMPOSYX product...\n") ;
     temps_initial = getTime();
 
     if (simplePrec)
@@ -280,8 +280,8 @@ int testCOMPOSE_BEM(double * relative_error){
     B = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) rhs, N);
     //B.display("B");
 
-    solCOMPOSE = MpfCalloc(vectorSize, sizeof(D_type)) ; C_CHKPTRQ(solCOMPOSE) ;
-    X = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) solCOMPOSE, N);
+    solCOMPOSYX = MpfCalloc(vectorSize, sizeof(D_type)) ; C_CHKPTRQ(solCOMPOSYX) ;
+    X = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) solCOMPOSYX, N);
 
     X = A * B;
 
@@ -289,26 +289,26 @@ int testCOMPOSE_BEM(double * relative_error){
     temps_cpu = temps_final - temps_initial ;
 
     if (simplePrec) {
-      simpleToDouble(solCOMPOSE, vectorSize);
+      simpleToDouble(solCOMPOSYX, vectorSize);
       simpleToDouble(rhs, vectorSize);
     }
 
-    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuGEMVCOMPOSE= %f \n", temps_cpu) ;
+    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuGEMVCOMPOSYX= %f \n", temps_cpu) ;
 
     /* Compare les 2 produits matrice-vecteur */
 
     Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-    ierr=computeRelativeError(solCOMPOSE, solCLA, relative_error); C_CHKERRQ(ierr);
+    ierr=computeRelativeError(solCOMPOSYX, solCLA, relative_error); C_CHKERRQ(ierr);
 
     Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
 
-    if (solCOMPOSE) MpfFree(solCOMPOSE);
+    if (solCOMPOSYX) MpfFree(solCOMPOSYX);
 
     break;
 
-  case _solveCOMPOSE:
+  case _solveCOMPOSYX:
     {
-      Mpf_printf(MPI_COMM_WORLD, "\n\n**** Factorizing COMPOSE Mat...\n") ;
+      Mpf_printf(MPI_COMM_WORLD, "\n\n**** Factorizing COMPOSYX Mat...\n") ;
       temps_initial = getTime();
 
       auto solver = ~A;
@@ -317,7 +317,7 @@ int testCOMPOSE_BEM(double * relative_error){
       temps_final = getTime();
       temps_cpu = temps_final - temps_initial;
 
-      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCOMPOSEFacto = %f \n", temps_cpu) ;
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuCOMPOSYXFacto = %f \n", temps_cpu) ;
       temps_initial = getTime();
 
       if (simplePrec)
@@ -326,8 +326,8 @@ int testCOMPOSE_BEM(double * relative_error){
       B = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) solCLA, N);
       //B.display("B");
 
-      solCOMPOSE = MpfCalloc(vectorSize, sizeof(D_type)) ; C_CHKPTRQ(solCOMPOSE) ;
-      X = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) solCOMPOSE, N);
+      solCOMPOSYX = MpfCalloc(vectorSize, sizeof(D_type)) ; C_CHKPTRQ(solCOMPOSYX) ;
+      X = DenseMatrix<Scalar>::view(N, nbRHS, (Scalar*) solCOMPOSYX, N);
 
       X = solver * B;
 
@@ -335,13 +335,13 @@ int testCOMPOSE_BEM(double * relative_error){
       temps_cpu = temps_final - temps_initial;
 
       if (simplePrec) {
-	simpleToDouble(solCOMPOSE, vectorSize);
+	simpleToDouble(solCOMPOSYX, vectorSize);
       }
 
-      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolveCOMPOSE = %f \n", temps_cpu);
-      /* Compare the two vectors solCOMPOSE and rhs */
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuSolveCOMPOSYX = %f \n", temps_cpu);
+      /* Compare the two vectors solCOMPOSYX and rhs */
       Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
-      ierr=computeRelativeError(solCOMPOSE, rhs, relative_error) ; C_CHKERRQ(ierr) ;
+      ierr=computeRelativeError(solCOMPOSYX, rhs, relative_error) ; C_CHKERRQ(ierr) ;
       Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
     }
 
@@ -353,45 +353,45 @@ int testCOMPOSE_BEM(double * relative_error){
   return 0;
 }
 
-int testCOMPOSE(double * relative_error){
+int testCOMPOSYX(double * relative_error){
 
   int ierr;
 
   if(testedModel == _bem){
     switch(stype) {
     case (SIMPLE_PRECISION) :
-      ierr = testCOMPOSE_BEM<float>(relative_error);
+      ierr = testCOMPOSYX_BEM<float>(relative_error);
       break ;
     case (DOUBLE_PRECISION) :
-      ierr = testCOMPOSE_BEM<double>(relative_error);
+      ierr = testCOMPOSYX_BEM<double>(relative_error);
       break ;
     case (SIMPLE_COMPLEX) :
-      ierr = testCOMPOSE_BEM<std::complex<float>>(relative_error);
+      ierr = testCOMPOSYX_BEM<std::complex<float>>(relative_error);
       break ;
     case (DOUBLE_COMPLEX) :
-      ierr = testCOMPOSE_BEM<std::complex<double>>(relative_error);
+      ierr = testCOMPOSYX_BEM<std::complex<double>>(relative_error);
       break ;
     default :
-      C_SETERRQ(1, "testCOMPOSE : unknown scalar type\n") ;
+      C_SETERRQ(1, "testCOMPOSYX : unknown scalar type\n") ;
       break ;
     }
   }
   else{ // if(testedModel == _fem)
     switch(stype) {
     case (SIMPLE_PRECISION) :
-      ierr = testCOMPOSE_FEM<float>(relative_error);
+      ierr = testCOMPOSYX_FEM<float>(relative_error);
       break ;
     case (DOUBLE_PRECISION) :
-      ierr = testCOMPOSE_FEM<double>(relative_error);
+      ierr = testCOMPOSYX_FEM<double>(relative_error);
       break ;
     case (SIMPLE_COMPLEX) :
-      ierr = testCOMPOSE_FEM<std::complex<float>>(relative_error);
+      ierr = testCOMPOSYX_FEM<std::complex<float>>(relative_error);
       break ;
     case (DOUBLE_COMPLEX) :
-      ierr = testCOMPOSE_FEM<std::complex<double>>(relative_error);
+      ierr = testCOMPOSYX_FEM<std::complex<double>>(relative_error);
       break ;
     default :
-      C_SETERRQ(1, "testCOMPOSE : unknown scalar type\n") ;
+      C_SETERRQ(1, "testCOMPOSYX : unknown scalar type\n") ;
       break ;
     }
   }
@@ -399,6 +399,6 @@ int testCOMPOSE(double * relative_error){
   return ierr;
 }
 
-#else // HAVE_COMPOSE not defined
-  int testCOMPOSE(double *){ return 0; }
-#endif // defined(HAVE_COMPOSE)
+#else // HAVE_COMPOSYX not defined
+  int testCOMPOSYX(double *){ return 0; }
+#endif // defined(HAVE_COMPOSYX)

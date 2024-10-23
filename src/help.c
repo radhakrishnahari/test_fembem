@@ -64,11 +64,11 @@ int printHelp() {
        #else
          "     HLIBPRO solver support not available.\n"
        #endif
-       #ifdef HAVE_COMPOSE
-         "     -gemvcompose: gemv COMPOSE.\n"
-         "     -solvecompose: solve COMPOSE.\n"
+       #ifdef HAVE_COMPOSYX
+         "     -gemvcomposyx: gemv COMPOSYX.\n"
+         "     -solvecomposyx: solve COMPOSYX.\n"
        #else
-         "     COMPOSE solver support not available.\n"
+         "     COMPOSYX solver support not available.\n"
        #endif
          "\n"
        #ifdef HAVE_HMAT
@@ -129,8 +129,8 @@ int printHelp() {
          "     --hlibpro-ncpus: Number of CPUs (default is OMP_NUM_THREADS if it is set, 12 otherwise)\n"
          "\n"
        #endif
-       #ifdef HAVE_COMPOSE
-	 // Options for compose
+       #ifdef HAVE_COMPOSYX
+	 // Options for composyx
 	 //"\n"
        #endif
          "     -h/--help: Display this help\n\n");

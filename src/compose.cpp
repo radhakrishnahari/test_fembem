@@ -1,5 +1,5 @@
 #include "main.h"
 
-#if defined(HAVE_COMPOSE)
+#if defined(HAVE_COMPOSYX)
 
-#endif // defined(HAVE_COMPOSE)
+#endif // defined(HAVE_COMPOSYX)
