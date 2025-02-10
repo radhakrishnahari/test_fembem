@@ -24,6 +24,11 @@
 #include "hmat/hmat_parallel.h" // from hmat (not oss)
 #endif
 #include "util.h"
+
+#if defined __cplusplus
+extern "C" {
+#endif
+
 /* ================================================================================= */
 /*! \brief  List of numerical model (and matrix content) that we can test.
 
@@ -145,7 +150,9 @@ enum algo {
   _solveHLIBPRO,
   _gemvHCHAMELEON,
   _gemmHCHAMELEON,
-  _solveHCHAMELEON
+  _solveHCHAMELEON,
+  _gemvCOMPOSYX,
+  _solveCOMPOSYX
 } ;
 
 /*! \brief  Algorithms that we want to test. */
@@ -284,6 +291,8 @@ int testCHAMELEON(double * relative_error);
 int testHLIBPRO(double * relative_error);
 int initHLIBPRO(int* argc, char*** argv) ;
 int testHCHAMELEON(double * relative_error);
+int testCOMPOSYX(double * relative_error);
+
 #ifdef HAVE_CHAMELEON
 extern cham_flttype_t chameleonType;
 extern int (*CHAMELEON_sytrf_Tile)( cham_uplo_t, CHAM_desc_t * );
@@ -341,5 +350,9 @@ struct HMAT_desc_s {
 HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi );
 void         HMAT_destroy_matrix ( hmat_interface_t *hi,
                                    HMAT_desc_t      *hdesc );
+#endif
+
+#if defined __cplusplus
+} // extern "C"
 #endif
 

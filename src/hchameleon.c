@@ -3,7 +3,9 @@
 #if defined(HAVE_MKL_H)
 #include <mkl.h>
 #else
+#if !defined(LAPACK_COMPLEX_CPP)
 #include <lapacke.h>
+#endif
 #endif
 #include "main.h"
 

@@ -101,6 +101,14 @@ int main(int argc, char **argv) {
     testedAlgo = _gemvHCHAMELEON ;
     printf("Testing : gemv H-CHAMELEON.\n") ;
   }
+  if (MpfArgHasName(&argc, argv, 1, "-gemvcomposyx") > 0) {
+    testedAlgo = _gemvCOMPOSYX ;
+    printf("Testing : gemv COMPOSYX.\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "-solvecomposyx") > 0) {
+    testedAlgo = _solveCOMPOSYX ;
+    printf("Testing : solve COMPOSYX.\n") ;
+  }
   if (MpfArgHasName(&argc, argv, 1, "-solvehchameleon") > 0) {
     testedAlgo = _solveHCHAMELEON ;
     printf("Testing : solve H-CHAMELEON.\n") ;
@@ -124,6 +132,10 @@ int main(int argc, char **argv) {
     case _solveHCHAMELEON: // Add "--chameleon" in the command line if it is not yet there
       if (!MpfArgHasName(&argc, argv, 0, "--chameleon")) argv[argc++]="--chameleon";
       break;
+    case _gemvCOMPOSYX:
+    case _solveCOMPOSYX:
+      // nothing
+    break;
     case _undefined:
     default:
       SETERRQ(1, "No algorithm selected. Please choose one (use -h/--help for usage).");
@@ -158,7 +170,10 @@ int main(int argc, char **argv) {
 #endif
       ierr = init_hmat_interface(); CHKERRQ(ierr);
       break;
-    case _undefined:
+    case _gemvCOMPOSYX:
+    case _solveCOMPOSYX:
+    break;
+  case _undefined:
     default:
       SETERRQ(1, "No algorithm selected. Please choose one (use -h/--help for usage).");
       break;
@@ -380,6 +395,10 @@ int main(int argc, char **argv) {
     case _solveHCHAMELEON:
       ierr = testHCHAMELEON(&relative_error); CHKERRQ(ierr);
       break;
+    case _gemvCOMPOSYX:
+    case _solveCOMPOSYX:
+      ierr = testCOMPOSYX(&relative_error);  CHKERRQ(ierr);
+    break;
     default:
       SETERRQ(1, "Unknown algorithm=%d", testedAlgo);
       break;

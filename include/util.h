@@ -33,6 +33,11 @@
 #endif
 #include <stdbool.h>
 
+
+#if defined __cplusplus
+extern "C" {
+#endif
+
 typedef enum { MPF_FALSE, MPF_TRUE } Logical;
 
 /**************************************************************************************/
@@ -440,3 +445,7 @@ void simpleToDouble(void *data, size_t n) ;
 void doubleToSimple(void *data, size_t n) ;
 int SCAB_Init(int* argc, char*** argv) ;
 int SCAB_Exit(int* argc, char** argv) ;
+
+#if defined __cplusplus
+} // extern "C"
+#endif
