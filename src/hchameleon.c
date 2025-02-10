@@ -30,9 +30,9 @@ inline static int chameleon_desc_islocal( const CHAM_desc_t *A, int m, int n )
 // indices are 0 based, bounds included
 /* Initialize a given tile with an h-matrix, given the row and cluster tree */
 static int
-HCHAMELEON_build_callback_FEMBEM( const CHAM_desc_t *desc,
-                                  cham_uplo_t uplo, int m, int n,
-                                  CHAM_tile_t *tile, void *op_args )
+HCHAMELEON_build_callback_FEMBEM( void *op_args,
+                                  cham_uplo_t uplo, int m, int n, int ndata,
+                                  const CHAM_desc_t *desc, CHAM_tile_t *tile, ... )
 {
   contextTestFEMBEM       ctx_fembem;
   struct mpf_hmat_create_compression_args_t compression_ctx;
@@ -193,8 +193,19 @@ hmat_interface_t *hi )
      */
 #if 1
   cham_uplo_t uplo = symMatSolver ? ChamLower : ChamUpperLower;
-  ierr = CHAMELEON_map_Tile( ChamW, uplo, descA,
-                             HCHAMELEON_build_callback_FEMBEM, hdescA );
+  cham_map_data_t data;
+  cham_map_operator_t op;
+
+  data.access = ChamW;
+  data.desc   = descA;
+
+  op.name     = "BuildFEMBEM-H";
+  op.cpufunc  = HCHAMELEON_build_callback_FEMBEM;
+  op.cudafunc = NULL;
+  op.hipfunc  = NULL;
+
+  ierr = CHAMELEON_mapv_Tile( uplo, 1, &data, &op, hdescA );
+  CHKERRQ(ierr);
 #else
   tile = descA->tiles;
   for(j=0; j < descA->lnt; j++) {
@@ -253,7 +264,7 @@ HCHAMELEON_destroy_matrix( HCHAM_desc_t *hdescA )
 }
 
 /* Provides a flat matrix (array of values) given an hmatrix structure */
-typedef	int (*core_lacpy_fct_t)( cham_uplo_t, int, int, const void *, int, void *, int );
+typedef	void (*core_lacpy_fct_t)( cham_uplo_t, int, int, const void *, int, void *, int );
 
 static void
 TCORE_uncompress( HCHAM_desc_t *hdescA,
@@ -301,23 +312,31 @@ TCORE_uncompress( HCHAM_desc_t *hdescA,
     free(col_ptr);
   }
   else {
-    int (*CORE_lacpy)( cham_uplo_t, int, int,
+    void (*CORE_lacpy)( cham_uplo_t, int, int,
                        const void *, int, void *, int ) = NULL;
     switch( hdescA->super->dtyp ) {
+#if defined(CHAMELEON_PREC_S)
       case ChamRealFloat:
         CORE_lacpy = (core_lacpy_fct_t)CORE_slacpy;
         break ;
+#endif
+#if defined(CHAMELEON_PREC_D)
       case ChamRealDouble:
         CORE_lacpy = (core_lacpy_fct_t)CORE_dlacpy;
         break ;
+#endif
+#if defined(CHAMELEON_PREC_C)
       case ChamComplexFloat:
         CORE_lacpy = (core_lacpy_fct_t)CORE_clacpy;
         break ;
+#endif
+#if defined(CHAMELEON_PREC_Z)
       case ChamComplexDouble:
         CORE_lacpy = (core_lacpy_fct_t)CORE_zlacpy;
         break ;
+#endif
       default :
-        //SETERRQ(1, "HCHAMELEON_uncompress_matrix: unknown scalar type\n") ;
+        SETERRQ(1, "HCHAMELEON_uncompress_matrix: unknown scalar type\n") ;
         break ;
     }
     CORE_lacpy( ChamUpperLower, tileA->m, tileA->n,
@@ -377,9 +396,9 @@ typedef struct getinfo_args_s {
 } getinfo_args_t;
 
 static int
-HCHAMELEON_map_getinfo( const CHAM_desc_t *desc,
-                        cham_uplo_t uplo, int m, int n,
-                        CHAM_tile_t *tile, void *op_args )
+HCHAMELEON_map_getinfo( void *op_args,
+                        cham_uplo_t uplo, int m, int n, int ndata,
+                        const CHAM_desc_t *desc, CHAM_tile_t *tile, ... )
 {
   getinfo_args_t *getinfo = (getinfo_args_t*)op_args;
   hmat_info_t     info;
@@ -390,6 +409,10 @@ HCHAMELEON_map_getinfo( const CHAM_desc_t *desc,
   getinfo->uncompress_size += info.uncompressed_size;
   pthread_mutex_unlock( &(getinfo->mutex) );
 
+  (void)ndata;
+  (void)uplo;
+  (void)m;
+  (void)n;
   return 0;
 }
 
@@ -404,9 +427,18 @@ hmat_info_t HCHAMELEON_getinfo( HCHAM_desc_t *hdesc )
     .mutex = PTHREAD_MUTEX_INITIALIZER,
   };
   cham_uplo_t uplo = symMatSolver ? ChamLower : ChamUpperLower;
+  cham_map_data_t data;
+  cham_map_operator_t op;
 
-  CHAMELEON_map_Tile( ChamR, uplo, hdesc->super,
-                      HCHAMELEON_map_getinfo, &op_args );
+  data.access = ChamR;
+  data.desc   = hdesc->super;
+
+  op.name     = "HCHAM_getInfo";
+  op.cpufunc  = HCHAMELEON_map_getinfo;
+  op.cudafunc = NULL;
+  op.hipfunc  = NULL;
+
+  CHAMELEON_mapv_Tile( uplo, 1, &data, &op, &op_args );
 
   MPI_Allreduce( &(op_args.compress_size), &ginfo.compressed_size, 1,
                  MPI_UNSIGNED_LONG, MPI_SUM, MPI_COMM_WORLD );

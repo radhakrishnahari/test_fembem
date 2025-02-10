@@ -1,5 +1,6 @@
 #include "main.h"
 #ifdef HAVE_CHAMELEON
+#include "chameleon.h"
 cham_flttype_t chameleonType;
 int (*CHAMELEON_sytrf_Tile)( cham_uplo_t, CHAM_desc_t * )                = NULL; // LLt facto
 int (*CHAMELEON_sytrs_Tile)( cham_uplo_t, CHAM_desc_t *, CHAM_desc_t * ) = NULL; // LLt solve
@@ -14,6 +15,7 @@ testFEMBEM_initChameleon( ScalarType stype ) {
 
   /* Set the scalar type and the functions used by CHAMELEON */
   switch(stype) {
+#if defined(CHAMELEON_PREC_S)
     case (SIMPLE_PRECISION) :
       chameleonType = ChamRealFloat;
       CHAMELEON_sytrf_Tile = CHAMELEON_spotrf_Tile;
@@ -22,6 +24,8 @@ testFEMBEM_initChameleon( ScalarType stype ) {
       CHAMELEON_getrf_nopiv_Tile = CHAMELEON_sgetrf_nopiv_Tile;
       CHAMELEON_getrs_nopiv_Tile = CHAMELEON_sgetrs_nopiv_Tile;
       break ;
+#endif
+#if defined(CHAMELEON_PREC_D)
     case (DOUBLE_PRECISION) :
       chameleonType = ChamRealDouble;
       CHAMELEON_sytrf_Tile = CHAMELEON_dpotrf_Tile;
@@ -30,6 +34,8 @@ testFEMBEM_initChameleon( ScalarType stype ) {
       CHAMELEON_getrf_nopiv_Tile = CHAMELEON_dgetrf_nopiv_Tile;
       CHAMELEON_getrs_nopiv_Tile = CHAMELEON_dgetrs_nopiv_Tile;
       break ;
+#endif
+#if defined(CHAMELEON_PREC_C)
     case (SIMPLE_COMPLEX) :
       chameleonType = ChamComplexFloat;
       CHAMELEON_sytrf_Tile = CHAMELEON_csytrf_Tile;
@@ -38,6 +44,8 @@ testFEMBEM_initChameleon( ScalarType stype ) {
       CHAMELEON_getrf_nopiv_Tile = CHAMELEON_cgetrf_nopiv_Tile;
       CHAMELEON_getrs_nopiv_Tile = CHAMELEON_cgetrs_nopiv_Tile;
       break ;
+#endif
+#if defined(CHAMELEON_PREC_Z)
     case (DOUBLE_COMPLEX) :
       chameleonType = ChamComplexDouble;
       CHAMELEON_sytrf_Tile = CHAMELEON_zsytrf_Tile;
@@ -46,6 +54,7 @@ testFEMBEM_initChameleon( ScalarType stype ) {
       CHAMELEON_getrf_nopiv_Tile = CHAMELEON_zgetrf_nopiv_Tile;
       CHAMELEON_getrs_nopiv_Tile = CHAMELEON_zgetrs_nopiv_Tile;
       break ;
+#endif
     default :
       SETERRQ(1, "testHCHAMELEON : unknown scalar type\n") ;
       break ;
@@ -60,30 +69,38 @@ int CHAMELEON_gemm_Tile( CHAM_desc_t *descA,
   int ierr = 0;
 
   switch(stype) {
+#if defined(CHAMELEON_PREC_S)
     case (SIMPLE_PRECISION) :
       ierr = CHAMELEON_sgemm_Tile( ChamNoTrans, ChamNoTrans,
                                    (float)1., descA, descX,
                                    (float)0., descY );
       CHKERRQ(ierr);
       break ;
+#endif
+#if defined(CHAMELEON_PREC_D)
     case (DOUBLE_PRECISION) :
       ierr = CHAMELEON_dgemm_Tile( ChamNoTrans, ChamNoTrans,
                                    (double)1., descA, descX,
                                    (double)0., descY);
       CHKERRQ(ierr);
       break ;
+#endif
+#if defined(CHAMELEON_PREC_C)
     case (SIMPLE_COMPLEX) :
       ierr = CHAMELEON_cgemm_Tile( ChamNoTrans, ChamNoTrans,
                                    (CHAMELEON_Complex32_t)1., descA, descX,
                                    (CHAMELEON_Complex32_t)0., descY);
       CHKERRQ(ierr);
       break ;
+#endif
+#if defined(CHAMELEON_PREC_Z)
     case (DOUBLE_COMPLEX) :
       ierr = CHAMELEON_zgemm_Tile( ChamNoTrans, ChamNoTrans,
                                    (CHAMELEON_Complex64_t)1., descA, descX,
                                    (CHAMELEON_Complex64_t)0., descY);
       CHKERRQ(ierr);
       break ;
+#endif
     default :
       SETERRQ(1, "CHAMELEON_gemm_Tile: unknown scalar type\n") ;
       break ;
@@ -93,9 +110,9 @@ int CHAMELEON_gemm_Tile( CHAM_desc_t *descA,
 
 // indices are 0 based, bounds included
 static int
-CHAMELEON_build_callback_FEMBEM( const CHAM_desc_t *desc,
-                                 cham_uplo_t uplo, int m, int n,
-                                 CHAM_tile_t *tile, void *op_args )
+CHAMELEON_build_callback_FEMBEM( void *op_args,
+                                 cham_uplo_t uplo, int m, int n, int ndata,
+                                 const CHAM_desc_t *desc, CHAM_tile_t *tile, ... )
 {
   ASSERTA(tile);
 
@@ -110,12 +127,15 @@ CHAMELEON_build_callback_FEMBEM( const CHAM_desc_t *desc,
                                                                           &Mpf_i_zero, &Mpf_i_one, &Mpf_i_one, &Mpf_i_one,
                                                                           &size_of_buffer, &(tile->ld), tile->mat, op_args );
 
+  (void)ndata;
   return 0;
 }
 
 int CHAMELEON_generate_matrix( cham_flttype_t flttype, int NB, int PQ[2],
 CHAM_desc_t     **descA )
 {
+  cham_map_data_t data;
+  cham_map_operator_t op;
   int ierr;
   int N = nbPts;
   cham_uplo_t uplo = symMatSolver ? ChamLower : ChamUpperLower;
@@ -133,8 +153,15 @@ CHAM_desc_t     **descA )
   CHKERRQ(ierr);
 
   // Assembly driven by chameleon and using the callback CHAMELEON_build_callback_FEMBEM() defined above
-  ierr = CHAMELEON_map_Tile( ChamW, uplo, *descA,
-                             CHAMELEON_build_callback_FEMBEM, myCtx );
+  data.access = ChamW;
+  data.desc   = *descA;
+
+  op.name     = "BuildFEMBEM";
+  op.cpufunc  = CHAMELEON_build_callback_FEMBEM;
+  op.cudafunc = NULL;
+  op.hipfunc  = NULL;
+
+  ierr = CHAMELEON_mapv_Tile( uplo, 1, &data, &op, myCtx );
   CHKERRQ(ierr);
 
   MpfFree( myCtx );
