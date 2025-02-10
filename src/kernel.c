@@ -1,6 +1,8 @@
 #include "main.h"
+#include <mpf_simd.h>
+
 extern double meshStep;
-int computeKernelBEM(double *coord1, double *coord2, int self, double complex *kernel) {
+MPF_SIMD_DISP(int computeKernelBEM(double *coord1, double *coord2, int self, double complex *kernel)) {
   double r, v[3], k=0. ;
 
   v[0]=coord1[0]-coord2[0] ;
@@ -11,7 +13,7 @@ int computeKernelBEM(double *coord1, double *coord2, int self, double complex *k
 
   if (complexALGO) {
     k=2*M_PI/lambda;
-    *kernel = cexp(I * k * r) / (4 * M_PI * r);
+    *kernel = mpf_simd_cexp(I * k * r) / (4 * M_PI * r);
   } else
     *kernel = 1 / (4 * M_PI * r);
 

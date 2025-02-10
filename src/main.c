@@ -38,6 +38,7 @@ double ptsPerLambdaDetail = -1.;
 double radiusLeaf = 0.;
 int writeMesh = 0;
 int writeMeshUNV = 0;
+int conformalMesh=1;
 enum algo testedAlgo = _undefined;
 int use_simple_assembly = 0;
 int divider = 2;
@@ -221,6 +222,15 @@ int main(int argc, char **argv) {
     writeMeshUNV=1;
     Mpf_printf(MPI_COMM_WORLD, "Activate writing of UNV file 'mesh.unv'\n") ;
   }
+  /* --- Create (or not) a conformal volume mesh in pipe.c --- */
+  if (MpfArgHasName(&argc, argv, 1, "--conformal-mesh")) {
+      conformalMesh=1;
+      Mpf_printf(MPI_COMM_WORLD, "Create a conformal volume mesh.\n") ;
+  }
+  if (MpfArgHasName(&argc, argv, 1, "--no-conformal-mesh")) {
+      conformalMesh=0;
+      Mpf_printf(MPI_COMM_WORLD, "Do not create a conformal volume mesh (old way)\n") ;
+  }
 
   switch(testedModel){
     case _bem: // 2D mesh
@@ -254,7 +264,7 @@ int main(int argc, char **argv) {
   if (MpfArgHasName(&argc, argv, 1, "-with_detail")) {
     useDetail = 1;
     ASSERTQ(testedModel==_bem); // detail is not (yet) compatible with FEM
-    Mpf_printf(MPI_COMM_WORLD, "Add an overmeshed detail");
+    Mpf_printf(MPI_COMM_WORLD, "Add an overmeshed detail\n");
   }
 
   /* Wavelength */

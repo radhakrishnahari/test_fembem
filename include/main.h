@@ -12,6 +12,7 @@
 #endif
 /* ================================================================================= */
 #include <math.h>
+#include <complex.h>
 #include "mpi.h"
 #ifdef HAVE_HMAT
 #include "hmat/hmat.h"
@@ -126,6 +127,11 @@ extern int writeMesh;
 
 /*! \brief  Write a UNV file of the mesh. Enabled with option --write-mesh-unv. */
 extern int writeMeshUNV;
+
+/*! \brief  Create a conformal volume mesh by using alternatively 2 ways of splitting hexa into 5 tetra.
+
+  Disabled with --no-conformal-mesh, enabled with --conformal-mesh. Default is enabled. */
+extern int conformalMesh;
 
 /*! \brief  List of  algorithms that we can test. */
 enum algo {
@@ -246,7 +252,6 @@ int computeRelativeError(void *sol, void *ref, double *eps) ;
 int computeVecNorm(void *ref, double *norm);
 int sommePara(double *buf) ;
 int computeCoordCylinder(int i, double *coord) ;
-int computeCoordCylinderDetail(int i, double *coord) ;
 int initCylinder(int *argc, char ***argv) ;
 int initCylinderDetail(int *argc, char ***argv) ;
 int getMeshStep(double *m) ;

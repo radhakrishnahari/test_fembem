@@ -1,6 +1,5 @@
 #include "main.h"
-
-/* ============================================================================================================ */
+#include <mpf_simd.h>
 
 /*! \brief Radius of the cylinder */
 double radius = 2.0 ;
@@ -49,38 +48,23 @@ inline static int computeCoordCylinderMain(int i, double *coord) {
     /* zStep and angleStep are defined by :
        angleStep*radius = zStep*nbPtsLoop (= meshStep)
        angleStep*nbPtsLoop = 2.pi */
-    zStep=height/(double)nbPtsMain ;
+      zStep=height/(double)(nbPtsMain-1) ;
     angleStep=sqrt(zStep*2.*M_PI/radius) ;
     meshStep=zStep*2.*M_PI/angleStep ;
 
     nbPtsLoop=floor(2.*M_PI/angleStep) ; // Used to write VTK file
+    // Once I have 'nbPtsLoop' as an integer, I recompute meshStep and angleStep
+    angleStep = 2.*M_PI/(double)nbPtsLoop;
+    meshStep = angleStep*radius;
   }
 
   theta = (double)i * angleStep ;
-  coord[0] = radius * sin(theta) ;
-  coord[1] = radius * cos(theta) ;
+  mpf_simd_sincos(theta, coord, coord+1);
+  coord[0] *= radius;
+  coord[1] *= radius;
   coord[2] = (double)i*zStep ;
 
   return 0 ;
-}
-
-/*! \brief Computes coordinates of point number 'i' on the object (main cylinder or detail).
-
-  \a i should be in [0, nbPts[.
-  \param i the number of the point in the detail (input)
-  \param coord the coordinates x y z of this point (output)
-  \return 0 for success
-*/
-int computeCoordCylinder(int i, double *coord) {
-  ASSERTQ(i<nbPtsBEM && i>=0);
-  if (testedModel == _fembem)
-    return computeCoordPipe(i, coord);
-  if (useDetail && i >= nbPtsMain) {
-    i = i - nbPtsMain;
-    return computeCoordCylinderDetail(i, coord);
-  } else {
-    return computeCoordCylinderMain(i, coord);
-  }
 }
 
 /*! \brief Computes coordinates of point number 'i' of the detail placed on the main cylinder.
@@ -93,37 +77,61 @@ int computeCoordCylinder(int i, double *coord) {
   \param coord the coordinates x y z of this point (output)
   \return 0 for success
 */
-int computeCoordCylinderDetail(int i, double *coord) {
+inline static int computeCoordCylinderDetail(int i, double *coord) {
   ASSERTQ(testedModel == _bem);
   static double angleStep = 0. ;
   static double zStep = 0. ;
+  static double heightD = 0.;
+  static double radiusD = 0.;
   double theta ;
-
-  double heightD = lambda * heightDetail ;
-  double radiusD = lambda * radiusDetail ;
 
   if (i<0 || i>=(nbPts - nbPtsMain)) {
     SETERRQ(1, "Incorrect unknown number %d, should be in [0, %d[\n", i, nbPts - nbPtsMain) ;
   }
 
   if (angleStep == 0.) {
+      heightD = lambda * heightDetail ;
+      radiusD = lambda * radiusDetail ;
     /* zStep and angleStep are defined by :
        angleStep*radius = zStep*nbPtsLoopDetail (= meshStep)
        angleStep*nbPtsLoopDetail = 2.pi */
-    zStep = heightD/(double)(nbPts - nbPtsMain) ;
+    zStep = heightD/(double)(nbPts - nbPtsMain-1) ;
     angleStep = sqrt(zStep*2.*M_PI/radiusD) ;
     meshStepDetail = zStep*2.*M_PI/angleStep ;
 
     nbPtsLoopDetail=floor(2.*M_PI/angleStep) ; // Used to write VTK file
+    // Once I have 'nbPtsLoopDetail' as an integer, I recompute meshStepDetail and angleStep
+    angleStep = 2.*M_PI/(double)nbPtsLoopDetail;
+    meshStepDetail = angleStep*radius;
   }
 
   /* Le detail est oriente selon y, perpendiculaire au cylindre principal, a mi-hauteur */
   theta = (double)i * angleStep ;
-  coord[0] = radiusD * sin(theta) ;
-  coord[1] = zStep * (double)(i+1) + radius ;
-  coord[2] = radiusD * cos(theta) + 0.5 * height ;
+  mpf_simd_sincos(theta, coord, coord+2);
+  coord[0] *= radiusD ;
+  coord[1] = zStep * (double)(i+1) + radius ; // 'i+1' instead of 'i' to avoid that the detail touches the main cylinder
+  coord[2] = radiusD * coord[2] + 0.5 * height ;
 
   return 0 ;
+}
+
+/*! \brief Computes coordinates of point number 'i' on the object (main cylinder or detail).
+
+  \a i should be in [0, nbPts[.
+  \param i the number of the point in the detail (input)
+  \param coord the coordinates x y z of this point (output)
+  \return 0 for success
+*/
+MPF_SIMD_DISP(int computeCoordCylinder(int i, double *coord)) {
+    ASSERTQ(i<nbPtsBEM && i>=0);
+    if (testedModel == _fembem)
+        return computeCoordPipe(i, coord);
+    if (useDetail && i >= nbPtsMain) {
+        i = i - nbPtsMain;
+        return computeCoordCylinderDetail(i, coord);
+    } else {
+        return computeCoordCylinderMain(i, coord);
+    }
 }
 
 double* createCylinder(void) {
@@ -325,8 +333,9 @@ int initCylinderDetail(int *argc, char ***argv) {
 
   /* Nombre de points sur le detail = superficie du cylindre (2.pi.R.h.lambda^2) divise par superficie d'une "maille" (step^2) */
   nbPts += ceil(2*M_PI*lambda*lambda*heightDetail*radiusDetail/(step*step));
+  nbPtsBEM = nbPts ;
 
-  /* Calcule les coordonnees d'un point, afin de fixer meshStepDetail (qui peut servir a fixer lambda) */
+  /* Calcule les coordonnees d'un point, afin de fixer meshStepDetail */
   ierr = computeCoordCylinder(nbPtsMain, &(coord[0]) ) ; CHKERRQ(ierr) ;
 
   return 0 ;

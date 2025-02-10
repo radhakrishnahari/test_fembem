@@ -50,9 +50,10 @@ int computeCoordPipe(int i, double *coord) {
 
   if (angleStep==0.) {
     /* The pipe is defined as follows: its height is 'height', the points are located between 'radius'
-       and 'radius/2'. We have n_r, n_z, n_l points in the direction z, radial and orthoradial.
+       and 'radius/2'. We have n_r, n_z, n_l points in the direction radial, z and orthoradial.
        total number of points nbPts=n_r.n_z.n_l
        2.pi*radius/n_l = heigth/n_z = (radius/2)/n_r = meshStep
+       (rigorously, we should solve: 2.pi*radius/n_l = heigth/(n_z-1) = (radius/2)/(n_r-1) = meshStep)
        We compute the number of points as double and round them up to integers.
        angleStep*n_l = 2.pi
        zStep=heigth/(n_z.n_l)
@@ -61,8 +62,10 @@ int computeCoordPipe(int i, double *coord) {
     double dn_r=radius*dn_z/2./height;
     double dn_l=4.*M_PI*dn_r;
     n_l=(int)ceil(dn_l);
+    if (conformalMesh && n_l%2 == 0) n_l++; // To create a conformal mesh, n_l must be odd
     n_r=(int)ceil(dn_r);
     n_z=(int)ceil(dn_z);
+    while(n_l*n_r*n_z < nbPts) n_z++;
     meshStep=height/(double)n_z;
     zStep=meshStep/(double)n_l;
     angleStep=2.*M_PI/(double)n_l;
@@ -142,11 +145,15 @@ int freeFemMatrix() {
 }
 
 int createFemMatrix() {
-  int nbHexa=0, ierr, rank, iVtk;
-  int defTetra[5][4]= { {0,1,2,4}, {1,4,5,7}, {1,2,3,7}, {2,4,6,7}, {1,2,4,7}};
+  int ierr, rank, iVtk;
+  // in a conformal mesh, we alternatively have 'A' and 'B' hexa to match diagonal edges between consecutive hexa
+  // in a non-conformal mesh (the old way), we use only 'A' hexa
+  // we can switch between the 2 types with --conformal-mesh and --no-conformal-mesh, conformal is the default
+  int defTetra[2][5][4]= { { {0,1,2,4}, {1,4,5,7}, {1,2,3,7}, {2,4,6,7}, {1,2,4,7}}, // 'A' hexa: face 0246 is split along 24
+                            { {0,1,3,5}, {0,2,3,6}, {0,4,5,6}, {3,5,6,7}, {0,3,5,6}} }; // 'B' hexa: face 0246 is split along 06
   FILE *fvtk=NULL, *funv=NULL;
   int nbTetra=0, nbTria=0;
-
+  fpos_t posNbTetra;
   ierr = MPI_Comm_rank(MPI_COMM_WORLD, &rank);
   if (rank==0) {
     if (writeMesh) {
@@ -156,14 +163,16 @@ int createFemMatrix() {
       fprintf(fvtk, "<VTKFile type=\"UnstructuredGrid\" version=\"0.1\" "
                     "byte_order=\"LittleEndian\" compressor=\"vtkZLibDataCompressor\">\n");
       fprintf(fvtk, "\t<UnstructuredGrid>\n");
-      fprintf(fvtk, "\t\t<Piece NumberOfPoints=\"%d\" NumberOfCells=\"%d\">\n",
-              n_r*n_z*n_l, 5*(n_r*n_l*n_z-n_l*n_z-(n_r-1)*(n_l+1)));
+      fprintf(fvtk, "\t\t<Piece NumberOfPoints=\"%d\" NumberOfCells=\"", nbPts);
+      fgetpos(fvtk, &posNbTetra); // we will write the exact number of tetra later, within the empty space left below
+      fprintf(fvtk, "                    >\n");
+
       // Write the vertices
       fprintf(fvtk, "\t\t\t<Points>\n");
       fprintf(fvtk, "\t\t\t\t<DataArray type=\"Float32\""
                     " NumberOfComponents=\"3\" format=\"ascii\">\n");
       double coord[3];
-      for (iVtk = 0; iVtk < n_r*n_z*n_l; iVtk++) {
+      for (iVtk = 0; iVtk < nbPts; iVtk++) {
         ierr = computeCoordPipe(iVtk, coord); CHKERRQ(ierr);
         fprintf(fvtk, "%g %g %g\n", (float) (coord[0]), (float)(coord[1]), (float)(coord[2]));
       }
@@ -191,7 +200,7 @@ int createFemMatrix() {
       fprintf(funv, "%s\n",sUNV_SEPARATOR ) ;
       fprintf(funv, "%s\n", sNODE_UNV_ID );
       double coord[3];
-      for(int i = 1; i<=n_r*n_z*n_l; i++ ) {
+      for(int i = 1; i<=nbPts; i++ ) {
         ierr = computeCoordPipe(i-1, coord); CHKERRQ(ierr);
         fprintf(funv, "%10d%s\n", i, sNODE_UNV_DESCR );
         fprintf(funv, "%25.16E%25.16E%25.16E\n", coord[0], coord[1], coord[2]) ;
@@ -219,10 +228,10 @@ int createFemMatrix() {
       // the outer face is based on points i_face, i_face+1, i_face+n_l, i_face+n_l+1, they must be in [0, n_z.n_l-1]
       if (i_face+n_l+1 > n_z*n_l-1) continue;
 
-      nbHexa++;
+      // In a conformal mesh, we use alternatively the 2 types of hexa defined in defTetra[]
+      int typeHexa = conformalMesh ? (i_face+i_helix)%2 : 0;
 
-      /* Vertices of the current hexaedre, in [0..nbPts[
-    */
+      /* Vertices of the current hexaedre, in [0..nbPts[ */
       int i_vert[8];
       i_vert[0] = i_helix * n_z*n_l + i_face; // actually it is i_hexa
       i_vert[1] = i_helix * n_z*n_l + i_face+1;
@@ -240,34 +249,33 @@ int createFemMatrix() {
         int i_vert_t[4]; // vertices of the current tetraedron, in [0..nbPts[
         int i, j;
         for (i=0 ; i<4 ; i++)
-          i_vert_t[i] = i_vert[defTetra[i_tetra][i]];
+          i_vert_t[i] = i_vert[defTetra[typeHexa][i_tetra][i]];
 
         // Loop on the unkowns (=vertices) in this tetrahedron
         // Each unknown interacts with the other unknown in the same tetrahedron
         // Value of the interaction is 0.1 for self, 0.05 otherwise
-        for (i=0 ; i<4 ; i++)
-          if (i_vert_t[i] >= 0 && i_vert_t[i] < nbPts)
+        if (i_vert_t[0] >= 0 && i_vert_t[0] < nbPts && i_vert_t[1] >= 0 && i_vert_t[1] < nbPts && i_vert_t[2] >= 0 && i_vert_t[2] < nbPts && i_vert_t[3] >= 0 && i_vert_t[3] < nbPts) {
+          nbTetra++;
+          for (i=0 ; i<4 ; i++)
             for (j=0 ; j<4 ; j++)
-              if (i_vert_t[j] >= 0 && i_vert_t[j] < nbPts)
-                addValue(i_vert_t[i], i_vert_t[j], i==j ? 0.1 : 0.05);
+              addValue(i_vert_t[i], i_vert_t[j], i==j ? 0.1 : 0.05);
 
-        if (writeMesh)
-          fprintf(fvtk, "%d %d %d %d\n", i_vert_t[0], i_vert_t[1], i_vert_t[2], i_vert_t[3]);
-        if (writeMeshUNV) {
-          fprintf(funv, "%10d%s\n", ++nbTetra, sELT_TETRA4_DESC ) ;
-          fprintf(funv, "%10d%10d%10d%10d\n", i_vert_t[0]+1, i_vert_t[1]+1, i_vert_t[2]+1, i_vert_t[3]+1);
+          if (writeMesh)
+            fprintf(fvtk, "%d %d %d %d\n", i_vert_t[0], i_vert_t[1], i_vert_t[2], i_vert_t[3]);
+          if (writeMeshUNV) {
+            fprintf(funv, "%10d%s\n", nbTetra, sELT_TETRA4_DESC ) ;
+            fprintf(funv, "%10d%10d%10d%10d\n", i_vert_t[0]+1, i_vert_t[1]+1, i_vert_t[2]+1, i_vert_t[3]+1);
+          }
         }
       }
     }
 
     if (writeMesh) {
-      // Check that the number of hexas created matches the one computed at the beginning and written in the vtk header
-      ASSERTQ(nbHexa == n_r*n_l*n_z-n_l*n_z-(n_r-1)*(n_l+1));
       fprintf(fvtk, "\t\t\t\t</DataArray>\n");
       /* Ecriture des offsets */
       fprintf(fvtk, "\t\t\t\t<DataArray "
                     "type=\"Int32\" Name=\"offsets\" format=\"ascii\">\n");
-      for (iVtk = 0; iVtk < nbHexa*5; iVtk++) {
+      for (iVtk = 0; iVtk < nbTetra; iVtk++) {
         fprintf(fvtk, "%d ", iVtk*4+4);
         if (iVtk % 10 == 9)
           fprintf(fvtk, "\n");
@@ -277,7 +285,7 @@ int createFemMatrix() {
       /* Ecriture des types d'elements */
       fprintf(fvtk, "\t\t\t\t<DataArray "
                     "type=\"UInt8\" Name=\"types\" format=\"ascii\">\n");
-      for (iVtk = 0; iVtk < nbHexa*5; iVtk++) {
+      for (iVtk = 0; iVtk < nbTetra; iVtk++) {
         fprintf(fvtk, "%d ", 10); // For VTK_TETRA
         if (iVtk % 10 == 9)
           fprintf(fvtk, "\n");
@@ -285,27 +293,40 @@ int createFemMatrix() {
       fprintf(fvtk, "\t\t\t\t</DataArray>\n");
       fprintf(fvtk, "\t\t\t</Cells>\n");
       fprintf(fvtk, "\t\t</Piece>\n\t</UnstructuredGrid>\n</VTKFile>\n");
+
+      fsetpos(fvtk, &posNbTetra); // Write a-posteriori the exact number of hexa
+      fprintf(fvtk, "%d\"", nbTetra) ;
+
       fclose(fvtk);
       Mpf_printf(MPI_COMM_WORLD, "Done writing 'mesh.vtu'\n") ;
     }
     if (writeMeshUNV) {
       // Add the triangles on the outer helix
+      // Like for tetra, the shape of triangles depends on conformal/non-conformal mesh
+      int defTria[2][2][3]= { { {0,1,2}, {2,1,3}}, // 'A' hexa
+                              { {0,1,3}, {2,0,3}} }; // 'B' hexa
       for (int i_face=0 ; i_face<n_z*n_l ; i_face++) {
         // the outer face is based on points i_face, i_face+1, i_face+n_l, i_face+n_l+1, they must be in [0, n_z.n_l-1]
         if (i_face+n_l+1 > n_z*n_l-1) continue;
 
-        /* Vertices of the current outer triangles in [0..n_z*n_l[
-    */
+        // In a conformal mesh, we use alternatively the 2 types of hexa defined in defTetra[]
+        int typeHexa = conformalMesh ? i_face%2 : 0;
+
+        /* Vertices of the current outer triangles in [0..n_z*n_l[ */
         int i_vert[4];
         i_vert[0] = i_face;
         i_vert[1] = i_face+1;
         i_vert[2] = i_face+n_l;
         i_vert[3] = i_face+n_l+1;
-        // Add the 2 triangles using vertices 0,1,2 and 2,1,3 (inward normal)
-        fprintf(funv, "%10d%s\n", ++nbTria + nbTetra, sELT_TRIA3_DESC ) ;
-        fprintf(funv, "%10d%10d%10d\n", i_vert[0]+1, i_vert[1]+1, i_vert[2]+1);
-        fprintf(funv, "%10d%s\n", ++nbTria + nbTetra, sELT_TRIA3_DESC ) ;
-        fprintf(funv, "%10d%10d%10d\n", i_vert[2]+1, i_vert[1]+1, i_vert[3]+1);
+
+        // Add the 2 triangles using vertices defined in defTria
+        for (int i_tria=0 ; i_tria<2 ; i_tria++) {
+          int i_vert_t[3]; // vertices of the current triangle, in [0..n_z*n_l[
+          for (int i=0 ; i<3 ; i++)
+            i_vert_t[i] = i_vert[defTria[typeHexa][i_tria][i]];
+          fprintf(funv, "%10d%s\n", ++nbTria + nbTetra, sELT_TRIA3_DESC ) ;
+          fprintf(funv, "%10d%10d%10d\n", i_vert_t[0]+1, i_vert_t[1]+1, i_vert_t[2]+1);
+        }
       }
       fprintf(funv, "%s\n",sUNV_SEPARATOR ) ;
       /* ------ */
@@ -334,7 +355,7 @@ int createFemMatrix() {
       Mpf_printf(MPI_COMM_WORLD, "Done.\n") ;
     }
 
-    Mpf_printf(MPI_COMM_WORLD, "Number of hexaedres = %d\n", nbHexa);
+    Mpf_printf(MPI_COMM_WORLD, "Number of Tetra = %d\n", nbTetra);
     Mpf_printf(MPI_COMM_WORLD, "Number of NNZ before sort = %zu\n", nnz_FEM);
     // Passer en multithread ?
     ierr=Z_sortAndCompactL(z_matComp_FEM, &nnz_FEM) ; CHKERRQ(ierr) ;

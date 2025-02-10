@@ -386,10 +386,10 @@ _refineLoop: // Iterative Refinement loop
       break;
   } /* switch(testedAlgo) */
 
-  /* Destroys the HMAT structure */
 #ifdef TESTFEMBEM_DUMP_HMAT
   hi->dump_info(hmatrix, "testHMAT_matrix");
 #endif
+  /* Destroys the HMAT structure */
   HMAT_destroy_matrix( hi, hdesc );
   MpfFree(solCLA);
   hmat_tracing_dump("testHMAT_trace.json");

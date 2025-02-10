@@ -1,8 +1,9 @@
 #include "main.h"
+#include <mpf_simd.h>
 
 extern double height;
 
-int computeRhs(void) {
+MPF_SIMD_DISP(int computeRhs(void)) {
   double coord[3], OP[3] ;
   int i, j, ierr ;
   double complex *z_rhs=rhs ;
@@ -21,7 +22,7 @@ int computeRhs(void) {
             // OP = fake incident plane wave coming from direction rotating around the object
             ierr = computeCoord( (size_t)j*nbPts/nbRHS%nbPts , &(OP[0])) ; CHKERRQ(ierr);
             OP[2] -= height/2.; // to have plane waves coming from below too
-            z_rhs[(size_t)j * nbPts + i] = cexp(
+            z_rhs[(size_t)j * nbPts + i] = mpf_simd_cexp(
               I * k * (coord[0] * OP[0] + coord[1] * OP[1] + coord[2] * OP[2]));
           } else {
             d_rhs[(size_t)j*nbPts+i]=cos(coord[0]/(j+1)+coord[1]+sin(j)*coord[2])+sin(j) ;

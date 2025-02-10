@@ -1,3 +1,5 @@
+#include "config.h"
+
 #if defined(HAVE_MKL_H)
 #include <mkl.h>
 #else

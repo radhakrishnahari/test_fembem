@@ -13,6 +13,7 @@ int prepareTEST(void) {
   Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> StepMesh = %e\n" , step);
   Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> NbPts = %d \n", nbPts);
   Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> NbPtsBEM = %d \n", nbPtsBEM);
+  Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> NbPtsFEM = %d \n", nbPts-nbPtsBEM);
   Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> NbRhs = %d \n", nbRHS);
   Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> nbPtLambda = %e \n", ptsPerLambda);
   if (useDetail)
@@ -48,4 +49,3 @@ int displayArray(char *s, void *f, int m, int n) {
         Mpf_printf(MPI_COMM_WORLD, "%s[%d, %d]=%e\n", s, i, j, d_f[(size_t)j*m+i]) ;
   return 0 ;
 }
-
