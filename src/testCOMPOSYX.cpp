@@ -152,8 +152,15 @@ int testCOMPOSYX_FEM(double * relative_error){
       Mpf_printf(MPI_COMM_WORLD, "\n\n**** Factorizing COMPOSYX Mat...\n") ;
       temps_initial = getTime();
 
+#ifdef COMPOSYX_USE_PASTIX
       Pastix<SparseMatrixCOO<Scalar>, DenseMatrix<Scalar>> solver(A);
-      //Mumps<SparseMatrixCOO<Scalar>, DenseMatrix<Scalar>> solver(A);
+      Mpf_printf(MPI_COMM_WORLD, "Using Pastix\n") ;
+#elif defined COMPOSYX_USE_MUMPS
+      Mumps<SparseMatrixCOO<Scalar>, DenseMatrix<Scalar>> solver(A);
+      Mpf_printf(MPI_COMM_WORLD, "Using Mumps\n") ;
+#else
+      C_SETERRQ(1, "testCOMPOSYX : No direct solver (Pastix or Mumps) available in Composyx\n") ;
+#endif
       solver.factorize();
 
       /*using Real = typename arithmetic_real<Scalar>::type;
