@@ -185,7 +185,8 @@ static double MpfAtof(const char *str) {
   /* Handle optional sign */
   negative = 0;
   switch (*p) {
-    case '-': negative = 1; /* Fall through to increment position */
+    case '-': negative = 1;
+      /* Fall through to increment position */
     case '+': p++;
   }
 
@@ -226,7 +227,8 @@ static double MpfAtof(const char *str) {
     /* Handle optional sign */
     negative = 0;
     switch(*++p) {
-      case '-': negative = 1;   /* Fall through to increment pos */
+      case '-': negative = 1;
+        /* Fall through to increment position */
       case '+': p++;
     }
 
