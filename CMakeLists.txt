@@ -93,6 +93,23 @@ if(MKL_FOUND)
 endif()
 
 # ========================
+# COMPOSYX
+# ========================
+# compile your example
+if ( NOT TARGET COMPOSYX::composyx )
+  find_package(composyx)
+  if(composyx_FOUND)
+    message(STATUS "Found composyx")
+    set(HAVE_COMPOSYX TRUE)
+    set(CMAKE_CXX_STANDARD 20)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+  endif()
+else()
+  set(HAVE_COMPOSYX TRUE)
+    message(STATUS "Found composyx")
+endif()
+
+# ========================
 # CHAMELEON
 # (Look for it before hmat so it defines h-mat first if included)
 # ========================
@@ -100,9 +117,11 @@ if ( NOT TARGET CHAMELEON::chameleon )
   find_package(CHAMELEON)
   if(CHAMELEON_FOUND)
     set(HAVE_CHAMELEON TRUE)
+    message(STATUS "Found Chameleon")
   endif()
 else()
   set(HAVE_CHAMELEON TRUE)
+    message(STATUS "Found Chameleon")
 endif()
 
 # ========================
@@ -132,22 +151,6 @@ if(HLIBPRO_FOUND)
     set(HAVE_HLIBPRO TRUE)
     include_directories(${HLIBPRO_INCLUDE_DIRS})
 endif(HLIBPRO_FOUND)
-
-# ========================
-# COMPOSYX
-# ========================
-# compile your example
-if ( NOT TARGET COMPOSYX::composyx )
-  find_package(composyx)
-  if(composyx_FOUND)
-    message(STATUS "Found composyx")
-    set(HAVE_COMPOSYX TRUE)
-    set(CMAKE_CXX_STANDARD 20)
-    set(CMAKE_CXX_STANDARD_REQUIRED ON)
-  endif()
-else()
-  set(HAVE_COMPOSYX TRUE)
-endif()
 
 # ========================
 # Lib M
