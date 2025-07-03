@@ -99,6 +99,8 @@ endif()
 option(COMPOSYX_ENABLE "Use Composyx" OFF)
 if (COMPOSYX_ENABLE)
   if ( NOT TARGET COMPOSYX::composyx )
+    find_package(PkgConfig REQUIRED)
+    pkg_search_module(ZSTD REQUIRED IMPORTED_TARGET libzstd)
     find_package(composyx REQUIRED)
     if(composyx_FOUND)
       message(STATUS "Found composyx")
@@ -217,7 +219,7 @@ if ( M_LIBRARIES )
 endif()
 
 if(composyx_FOUND)
-  target_link_libraries(test_FEMBEM PUBLIC COMPOSYX::composyx)
+  target_link_libraries(test_FEMBEM PRIVATE COMPOSYX::composyx)
 endif()
 
 # ========================

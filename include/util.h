@@ -320,7 +320,12 @@ struct mpf_hmat_settings_t {
   hmat_compress_t compressionMethod;
   double epsilon;
   double acaEpsilon;
+  double fpEpsilon;
   int max_leaf_size;
+  int fp_nb_blocs;
+  hmat_FPcompress_t fp_compressor_type;
+  bool FPcompressFull;
+  bool FPcompressRk;
 };
 _EXTERN_TEST_FEMBEM_ struct mpf_hmat_settings_t mpf_hmat_settings;
 struct mpf_hmat_create_compression_args_t {

@@ -9,8 +9,48 @@ int testHMAT(double * relative_error) {
   double temps_initial, temps_final, temps_cpu;
   size_t vectorSize = (size_t)nbPts*nbRHS*(complexALGO?2:1);
 
+  char *file_name = "dump.csv";
+
+  FILE *csv_dump = fopen(file_name, "a");
+  
+  if (csv_dump == NULL) {
+      printf("Error : cannot open file %s\n", file_name);
+      return 1; // Quitter avec un code d'erreur
+  }
+  //fprintf(csv_dump, "N,arithmetic,p,eps_LR,eps_FP,compressor,ratioFull,ratioLR,ratio,error\n");
+
+  fprintf(csv_dump, "%d,", nbPts);
+  fprintf(csv_dump, "z,");
+  fprintf(csv_dump, "%d,", mpf_hmat_settings.fp_nb_blocs);
+  fprintf(csv_dump, "%.e,", mpf_hmat_settings.epsilon);
+  fprintf(csv_dump, "%.e,", mpf_hmat_settings.fpEpsilon);
+
   Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAcaAccuracy = %.4e \n", mpf_hmat_settings.acaEpsilon);
   Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HRecompressionAccuracy = %.4e \n", mpf_hmat_settings.epsilon);
+  if(mpf_hmat_settings.fp_nb_blocs > 0)
+  {
+    switch (mpf_hmat_settings.fp_compressor_type)
+    {
+    case ZFP_COMPRESSOR:
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FPcompressor = ZFP \n");
+      fprintf(csv_dump, "zfp,");
+      break;
+    case SZ2_COMPRESSOR:
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FPcompressor = SZ2 \n");
+      fprintf(csv_dump, "sz2,");
+      break;
+    case SZ3_COMPRESSOR:
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FPcompressor = SZ3 \n");
+      fprintf(csv_dump, "sz3,");
+      break;
+    default:
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FPcompressor = Unknown \n");
+      fprintf(csv_dump, "N/A,");
+      break;
+    }
+    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FPcompressionBlocs = %d \n", mpf_hmat_settings.fp_nb_blocs);
+    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FPcompressionAccuracy = %.4e \n", mpf_hmat_settings.fpEpsilon);
+  }
 
   // String to append to the timer printed when doing asynchronous computation
   char *postfix_async = hmat_get_sync_exec() ? "" : "_submission";
@@ -151,12 +191,14 @@ int testHMAT(double * relative_error) {
         ierr = displayArray("solHMAT", solHMAT, nbPts, nbRHS) ; CHKERRQ(ierr) ;
       }
 
+        fprintf(csv_dump, "1,1,1,"); //For consistency only, need for better solution in the future
       /* Compare les 2 produits matrice-vecteur */
 
       Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
       ierr=computeRelativeError(solHMAT, solCLA, relative_error); CHKERRQ(ierr);
 
       Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
+        fprintf(csv_dump, "%.4e\n", *relative_error);
       if (solHMAT) MpfFree(solHMAT);
       solHMAT=NULL ;
       break;
@@ -247,6 +289,52 @@ int testHMAT(double * relative_error) {
         Mpf_printf(MPI_COMM_WORLD, "Uncompressed size: %ld\n", info.uncompressed_size);
         Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)info.compressed_size/info.uncompressed_size);
       }
+
+
+      // ####### COMPRESSION #######
+
+      if(mpf_hmat_settings.fp_nb_blocs > 0)
+      {
+        temps_initial = getTime();
+        Mpf_printf(MPI_COMM_WORLD, "\n**** Applying FP Compression to HMAT...\n") ;
+        hmat_profile_t mat_profile;
+        hmat_FPCompressionRatio_t mat_ratio;
+        hi->FPcompress(hmatrix, mpf_hmat_settings.fpEpsilon, mpf_hmat_settings.fp_nb_blocs, mpf_hmat_settings.fp_compressor_type,  mpf_hmat_settings.FPcompressFull,  mpf_hmat_settings.FPcompressRk);
+
+        temps_final = getTime ();
+        temps_cpu = (temps_final - temps_initial) ;
+        Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuFPCompress%s = %f \n", postfix_async, temps_cpu);
+        
+        hi->get_ratio(hmatrix, &mat_ratio);
+        mat_profile = mat_profile;
+        hi->get_profile(hmatrix, &mat_profile);
+
+        printf("- Compression Ratios : \n");
+        printf(" # Full Blocs : %7.3f, Rk Blocs %7.3f: , Global : %7.3f\n", mat_ratio.fullRatio, mat_ratio.rkRatio, mat_ratio.ratio);
+       
+        printf("- Sizes : \n");
+        printf(" # Full Blocs : %fM, Rk Blocs %fM: , Global : %fM\n", 1e-6*mat_ratio.size_Full, 1e-6*mat_ratio.size_Rk, 1e-6*(mat_ratio.size_Full + mat_ratio.size_Rk));
+        
+        printf("- Sizes compressed: \n");
+        printf(" # Full Blocs : %fM, Rk Blocs %fM: , Global : %fM\n", 1e-6*mat_ratio.size_Full_compressed, 1e-6*mat_ratio.size_Rk_compressed, 1e-6*(mat_ratio.size_Full_compressed + mat_ratio.size_Rk_compressed));
+  
+        fprintf(csv_dump, "%f,%f,%f,", mat_ratio.fullRatio, mat_ratio.rkRatio, mat_ratio.ratio);
+
+        // DECOMRPESSION
+        temps_initial = getTime();
+
+        hi->FPdecompress(hmatrix, mpf_hmat_settings.fp_compressor_type);
+
+        // Just to avoid unused variable warnings
+        mat_profile = mat_profile;
+        //
+
+
+        temps_final = getTime ();
+        temps_cpu = (temps_final - temps_initial) ;
+        Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuFPDecompress%s = %f \n", postfix_async, temps_cpu);
+      }
+      // ####### FIN COMPRESSION #######
 
       /* Solve the system : A-1.solCLA -> solCLA */
 
@@ -341,6 +429,7 @@ _refineLoop: // Iterative Refinement loop
       ierr=computeRelativeError(solCLA, rhs, relative_error); CHKERRQ(ierr);
 
       Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
+        fprintf(csv_dump,"%.4e\n", *relative_error);
       break;
     case _inverseHMAT:
 
@@ -380,7 +469,10 @@ _refineLoop: // Iterative Refinement loop
       Mpf_printf(MPI_COMM_WORLD, "\n**** Comparing results...\n") ;
       ierr=computeRelativeError(solCLA, rhs, relative_error); CHKERRQ(ierr);
 
+      fprintf(csv_dump, "1,1,1,"); //For consistency only, need for better solution in the future
+
       Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
+        fprintf(csv_dump, "%.4e\n", *relative_error);
       break;
     default:
       break;
@@ -399,6 +491,8 @@ _refineLoop: // Iterative Refinement loop
 #else
   Mpf_printf(MPI_COMM_WORLD, "No HMat support.\n") ;
 #endif
+
+  fclose(csv_dump);
 
   return 0;
 }
