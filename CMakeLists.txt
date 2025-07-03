@@ -97,12 +97,15 @@ endif()
 # ========================
 # compile your example
 if ( NOT TARGET COMPOSYX::composyx )
+  find_package(PkgConfig REQUIRED)
+  pkg_search_module(ZSTD REQUIRED IMPORTED_TARGET libzstd)
   find_package(composyx)
   if(composyx_FOUND)
     message(STATUS "Found composyx")
-    set(HAVE_COMPOSYX TRUE)
+    set(HAVE_COMPOSYX FALSE)
     set(CMAKE_CXX_STANDARD 20)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    #set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++20")
   endif()
 else()
   set(HAVE_COMPOSYX TRUE)
@@ -179,6 +182,7 @@ add_executable(test_FEMBEM ${TEST_SOURCES})
 
 if(HAVE_HMAT)
   target_link_libraries( test_FEMBEM PUBLIC HMAT::hmat )
+  
 endif()
 
 if(HAVE_CHAMELEON)
@@ -205,7 +209,7 @@ if ( M_LIBRARIES )
 endif()
 
 if(composyx_FOUND)
-  target_link_libraries(test_FEMBEM PUBLIC COMPOSYX::composyx)
+  target_link_libraries(test_FEMBEM PRIVATE COMPOSYX::composyx)
 endif()
 
 # ========================
