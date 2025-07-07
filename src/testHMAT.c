@@ -323,7 +323,7 @@ int testHMAT(double * relative_error) {
         // DECOMRPESSION
         temps_initial = getTime();
 
-        hi->FPdecompress(hmatrix, mpf_hmat_settings.fp_compressor_type);
+        hi->FPdecompress(hmatrix);
 
         // Just to avoid unused variable warnings
         mat_profile = mat_profile;
@@ -488,11 +488,11 @@ _refineLoop: // Iterative Refinement loop
 
   leave_context();
 
+  fclose(csv_dump);
 #else
   Mpf_printf(MPI_COMM_WORLD, "No HMat support.\n") ;
 #endif
 
-  fclose(csv_dump);
 
   return 0;
 }
