@@ -205,7 +205,7 @@ endif(HLIBPRO_FOUND)
 
 target_link_libraries(test_FEMBEM PUBLIC
   ${LAPACKE_LIBRARIES}
-  MPI::MPI_C )
+  MPI::MPI_C MPI::MPI_CXX)
 
 if(MKL_FOUND)
     # The start-group/end-group flags must be at the end of the
