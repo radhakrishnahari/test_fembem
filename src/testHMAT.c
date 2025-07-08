@@ -306,7 +306,6 @@ int testHMAT(double * relative_error) {
         Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuFPCompress%s = %f \n", postfix_async, temps_cpu);
         
         hi->get_ratio(hmatrix, &mat_ratio);
-        mat_profile = mat_profile;
         hi->get_profile(hmatrix, &mat_profile);
 
         printf("- Compression Ratios : \n");
@@ -324,11 +323,6 @@ int testHMAT(double * relative_error) {
         temps_initial = getTime();
 
         hi->FPdecompress(hmatrix);
-
-        // Just to avoid unused variable warnings
-        mat_profile = mat_profile;
-        //
-
 
         temps_final = getTime ();
         temps_cpu = (temps_final - temps_initial) ;
