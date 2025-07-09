@@ -1,7 +1,7 @@
 #include "main.h"
 
 #ifdef HAVE_HLIBPRO
-#include "hlib-c.h"
+#include "hpro-c.h"
 
 #define CHECK_INFO  { if ( info != HLIB_NO_ERROR ) \
 { char buf[1024]; hlib_error_desc( buf, 1024 ); \

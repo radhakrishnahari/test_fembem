@@ -3,7 +3,7 @@ if("$ENV{HLIBPRO_ROOT}" AND (NOT HLIBPRO_ROOT))
     set(HLIBPRO_ROOT $ENV{HLIBPRO_ROOT})
 endif()
 set(HLIBPRO_ROOT "${HLIBPRO_ROOT}" CACHE PATH "HLIBPRO prefix")
-find_path(HLIBPRO_INCLUDE_DIRS NAMES hlib-c.h PATHS "${HLIBPRO_ROOT}" PATH_SUFFIXES include)
+find_path(HLIBPRO_INCLUDE_DIRS NAMES hpro-c.h PATHS "${HLIBPRO_ROOT}" PATH_SUFFIXES include)
 find_library(HLIBPRO_LIBRARIES NAMES hpro HINTS "${HLIBPRO_ROOT}" PATH_SUFFIXES lib)
 include(FindPackageHandleStandardArgs)
 find_package_handle_standard_args(HLIBPRO HLIBPRO_INCLUDE_DIRS HLIBPRO_LIBRARIES)
@@ -11,7 +11,7 @@ find_package_handle_standard_args(HLIBPRO HLIBPRO_INCLUDE_DIRS HLIBPRO_LIBRARIES
 if(HLIBPRO_FOUND)
 
   # BOOST
-  find_package(Boost COMPONENTS filesystem iostreams system program_options REQUIRED)
+  find_package(Boost REQUIRED)
   list(APPEND HLIBPRO_LIBRARIES ${Boost_LIBRARIES} )
   # HDF5
   find_package(HDF5 COMPONENTS CXX)
