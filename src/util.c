@@ -871,11 +871,13 @@ int SCAB_Init(int* argc, char*** argv) {
   mpf_hmat_settings.compressionMethod = hmat_compress_aca_plus;
   mpf_hmat_settings.epsilon = 1e-3;
   mpf_hmat_settings.max_leaf_size = -1;
+#ifdef HMAT_HAVE_COMPOSYX
   mpf_hmat_settings.fpEpsilon = 1e-3;
   mpf_hmat_settings.fp_nb_blocs = 0;
   mpf_hmat_settings.fp_compressor_type = ZFP_COMPRESSOR;
   mpf_hmat_settings.FPcompressFull = true;
   mpf_hmat_settings.FPcompressRk = true;
+#endif // HMAT_HAVE_COMPOSYX
 
   if(strcmp(hmat_get_version(), HMAT_VERSION))
     Mpf_printf(MPI_COMM_WORLD, "***\n*** hmat version %s (compiled with version %s)\n", hmat_get_version(), HMAT_VERSION);
@@ -892,6 +894,7 @@ int SCAB_Init(int* argc, char*** argv) {
     Mpf_printf(MPI_COMM_WORLD,"[HMat] Recompression epsilon: %e\n", mpf_hmat_settings.epsilon );
   }
 
+#ifdef HMAT_HAVE_COMPOSYX
   if (MpfArgGetDouble( argc, *argv, 1, "--hmat-eps-fp" , &mpf_hmat_settings.fpEpsilon  )) {
     Mpf_printf(MPI_COMM_WORLD,"[HMat] FP compression epsilon: %e\n", mpf_hmat_settings.fpEpsilon );
   }
@@ -902,6 +905,7 @@ int SCAB_Init(int* argc, char*** argv) {
       Mpf_printf(MPI_COMM_WORLD,"[HMat] FP compression with %d blocs\n", mpf_hmat_settings.fp_nb_blocs );
     }
   }
+#endif // HMAT_HAVE_COMPOSYX
 
   if (MpfArgHasName( argc, *argv, 1, "--hmat-svd" ) > 0) {
     Mpf_printf(MPI_COMM_WORLD,"[HMat] Using SVD compression\n");
@@ -933,6 +937,7 @@ int SCAB_Init(int* argc, char*** argv) {
     mpf_hmat_settings.factorization_type = hmat_factorization_ldlt;
   }
 
+#ifdef HMAT_HAVE_COMPOSYX
   if (MpfArgHasName( argc, *argv, 1, "--hmat-sz2" ) > 0) {
     Mpf_printf(MPI_COMM_WORLD,"[HMat] Using SZ2 for FP compression\n");
     mpf_hmat_settings.fp_compressor_type = SZ2_COMPRESSOR;
@@ -956,6 +961,7 @@ int SCAB_Init(int* argc, char*** argv) {
     Mpf_printf(MPI_COMM_WORLD,"[HMat] Applying FP Compression to Rk blocks only\n");
     mpf_hmat_settings.FPcompressFull = false;
   }
+#endif // HMAT_HAVE_COMPOSYX
 
   Logical rt_set=MPF_FALSE;
   if (MpfArgHasName( argc, *argv, 1, "--hmat-toyrt" ) > 0) {

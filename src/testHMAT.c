@@ -21,12 +21,16 @@ int testHMAT(double * relative_error) {
 
   fprintf(csv_dump, "%d,", nbPts);
   fprintf(csv_dump, "z,");
+#ifdef HMAT_HAVE_COMPOSYX
   fprintf(csv_dump, "%d,", mpf_hmat_settings.fp_nb_blocs);
   fprintf(csv_dump, "%.e,", mpf_hmat_settings.epsilon);
   fprintf(csv_dump, "%.e,", mpf_hmat_settings.fpEpsilon);
+#endif // HMAT_HAVE_COMPOSYX
 
   Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HAcaAccuracy = %.4e \n", mpf_hmat_settings.acaEpsilon);
   Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> HRecompressionAccuracy = %.4e \n", mpf_hmat_settings.epsilon);
+
+#ifdef HMAT_HAVE_COMPOSYX
   if(mpf_hmat_settings.fp_nb_blocs > 0)
   {
     switch (mpf_hmat_settings.fp_compressor_type)
@@ -51,6 +55,7 @@ int testHMAT(double * relative_error) {
     Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FPcompressionBlocs = %d \n", mpf_hmat_settings.fp_nb_blocs);
     Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FPcompressionAccuracy = %.4e \n", mpf_hmat_settings.fpEpsilon);
   }
+#endif // HMAT_HAVE_COMPOSYX
 
   // String to append to the timer printed when doing asynchronous computation
   char *postfix_async = hmat_get_sync_exec() ? "" : "_submission";
@@ -292,7 +297,7 @@ int testHMAT(double * relative_error) {
 
 
       // ####### COMPRESSION #######
-
+#ifdef HMAT_HAVE_COMPOSYX
       if(mpf_hmat_settings.fp_nb_blocs > 0)
       {
         temps_initial = getTime();
@@ -328,6 +333,7 @@ int testHMAT(double * relative_error) {
         temps_cpu = (temps_final - temps_initial) ;
         Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuFPDecompress%s = %f \n", postfix_async, temps_cpu);
       }
+#endif // HMAT_HAVE_COMPOSYX
       // ####### FIN COMPRESSION #######
 
       /* Solve the system : A-1.solCLA -> solCLA */

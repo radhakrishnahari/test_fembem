@@ -82,8 +82,10 @@ int printHelp() {
          "     --hodlr: Using HODLR. Default: NO.\n"
          "     --hmat-eps-assemb: Compression epsilon. Default: 1e-4.\n"
          "     --hmat-eps-recompr: Recompression epsilon. Default: 1e-4.\n"
+#ifdef HMAT_HAVE_COMPOSYX
          "     --hmat-eps-fp: fp compression epsilon. Default: 1e-4.\n"
-	       "     --hmat-leaf-size: Maximum leaf size. Default: -1 (set by hmat itself).\n"
+#endif // HMAT_HAVE_COMPOSYX
+         "     --hmat-leaf-size: Maximum leaf size. Default: -1 (set by hmat itself).\n"
          "     Compression algorithm: default is ACA+, it can be changed with:\n"
          "     --hmat-svd: Using SVD compression.\n"
          "     --hmat-aca-partial: Using ACA with partial pivoting.\n"
@@ -102,6 +104,7 @@ int printHelp() {
          "     --hmat-dump-trace: Dump trace at the end of the algorithms (depends on the runtime).\n"
          "     --hmat-val-rerun: For blocks above error threshold, re-run the compression algorithm.\n"
          "     --hmat-val-dump: For blocks above error threshold, dump the faulty block to disk.\n"
+#ifdef HMAT_HAVE_COMPOSYX
          "     FP Compression method: Default is ZFP, it can be changed with : \n"
          "     --hmat-fp-zfp: Using ZFP compression.\n"
          "     --hmat-fp-sz2: Using SZ2 compression.\n"
@@ -109,6 +112,7 @@ int printHelp() {
          "     --hmat-fp-blocs: Number of blocs used for FP compression. If = 0, no compression. Default: 0.\n"
          "     --hmat-fp-compress-full: FP-compress only full blocks. (Default : FP-compress all blocks)\n"
          "     --hmat-fp-compress-rk: FP-compress only rk blocks. (Default : FP-compress all blocks)\n"
+#endif // HMAT_HAVE_COMPOSYX
          "     Runtime: default (and only choice with hmat-oss) is sequential. With hmat, it can be changed with:\n"
          "     --hmat-toyrt: Use the ToyRT runtime.\n"
          "     --hmat-starpu: Use the StarPU runtime.\n"
