@@ -35,8 +35,8 @@ int testHMAT(double * relative_error) {
       Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FPcompressor = ZFP \n");
       fprintf(csv_dump, "zfp,");
       break;
-    case SZ2_COMPRESSOR:
-      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FPcompressor = SZ2 \n");
+    case SZ_COMPRESSOR:
+      Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> FPcompressor = SZ \n");
       fprintf(csv_dump, "sz2,");
       break;
     case SZ3_COMPRESSOR:
@@ -290,7 +290,6 @@ int testHMAT(double * relative_error) {
         Mpf_printf(MPI_COMM_WORLD, "Ratio: %g\n", (double)info.compressed_size/info.uncompressed_size);
       }
 
-
       // ####### COMPRESSION #######
 
       if(mpf_hmat_settings.fp_nb_blocs > 0)
@@ -307,7 +306,7 @@ int testHMAT(double * relative_error) {
         
         hi->get_ratio(hmatrix, &mat_ratio);
         mat_profile = mat_profile;
-        hi->get_profile(hmatrix, &mat_profile);
+       // hi->get_profile(hmatrix, &mat_profile);
 
         printf("- Compression Ratios : \n");
         printf(" # Full Blocs : %7.3f, Rk Blocs %7.3f: , Global : %7.3f\n", mat_ratio.fullRatio, mat_ratio.rkRatio, mat_ratio.ratio);
@@ -321,14 +320,17 @@ int testHMAT(double * relative_error) {
         fprintf(csv_dump, "%f,%f,%f,", mat_ratio.fullRatio, mat_ratio.rkRatio, mat_ratio.ratio);
 
         // DECOMRPESSION
-        temps_initial = getTime();
 
+        //sleep(5);
+        temps_initial = getTime();
+        
         hi->FPdecompress(hmatrix);
 
         // Just to avoid unused variable warnings
         mat_profile = mat_profile;
         //
 
+        //sleep(5);
 
         temps_final = getTime ();
         temps_cpu = (temps_final - temps_initial) ;
@@ -473,11 +475,17 @@ _refineLoop: // Iterative Refinement loop
 
       Mpf_printf(MPI_COMM_WORLD, "<PERFTESTS> Error = %.4e \n", *relative_error);
         fprintf(csv_dump, "%.4e\n", *relative_error);
+
+
       break;
     default:
       break;
   } /* switch(testedAlgo) */
 
+/*hi->FPcompress(hmatrix, mpf_hmat_settings.fpEpsilon, 4, mpf_hmat_settings.fp_compressor_type,  mpf_hmat_settings.FPcompressFull,  mpf_hmat_settings.FPcompressRk);
+sleep(5);
+hi->FPcompress(hmatrix, mpf_hmat_settings.fpEpsilon, 4, mpf_hmat_settings.fp_compressor_type,  mpf_hmat_settings.FPcompressFull,  mpf_hmat_settings.FPcompressRk);
+*/
 #ifdef TESTFEMBEM_DUMP_HMAT
   hi->dump_info(hmatrix, "testHMAT_matrix");
 #endif
@@ -493,6 +501,7 @@ _refineLoop: // Iterative Refinement loop
   Mpf_printf(MPI_COMM_WORLD, "No HMat support.\n") ;
 #endif
 
-
+  //sleep(5);
   return 0;
 }
+

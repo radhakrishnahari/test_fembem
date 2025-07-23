@@ -933,9 +933,9 @@ int SCAB_Init(int* argc, char*** argv) {
     mpf_hmat_settings.factorization_type = hmat_factorization_ldlt;
   }
 
-  if (MpfArgHasName( argc, *argv, 1, "--hmat-sz2" ) > 0) {
-    Mpf_printf(MPI_COMM_WORLD,"[HMat] Using SZ2 for FP compression\n");
-    mpf_hmat_settings.fp_compressor_type = SZ2_COMPRESSOR;
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-sz" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Using SZ for FP compression\n");
+    mpf_hmat_settings.fp_compressor_type = SZ_COMPRESSOR;
   }
 
   if (MpfArgHasName( argc, *argv, 1, "--hmat-sz3" ) > 0) {

@@ -96,64 +96,78 @@ endif()
 # COMPOSYX
 # ========================
 # compile your example
+option(COMPOSYX_ENABLE "Use Composyx" OFF)
+if (COMPOSYX_ENABLE)
+
+
 if ( NOT TARGET COMPOSYX::composyx )
   find_package(PkgConfig REQUIRED)
   pkg_search_module(ZSTD REQUIRED IMPORTED_TARGET libzstd)
-  find_package(composyx)
+  find_package(composyx REQUIRED)
   if(composyx_FOUND)
     message(STATUS "Found composyx")
-    set(HAVE_COMPOSYX FALSE)
+    set(HAVE_COMPOSYX TRUE)
     set(CMAKE_CXX_STANDARD 20)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
     #set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++20")
-  endif()
-else()
+  endif(composyx_FOUND)
+else(NOT TARGET COMPOSYX::composyx)
   set(HAVE_COMPOSYX TRUE)
     message(STATUS "Found composyx")
-endif()
+endif(NOT TARGET COMPOSYX::composyx)
+endif(COMPOSYX_ENABLE)
 
 # ========================
 # CHAMELEON
 # (Look for it before hmat so it defines h-mat first if included)
 # ========================
-if ( NOT TARGET CHAMELEON::chameleon )
-  find_package(CHAMELEON)
-  if(CHAMELEON_FOUND)
+option(CHAMELEON_ENABLE "Use Chameleon" OFF)
+if (CHAMELEON_ENABLE)
+  if ( NOT TARGET CHAMELEON::chameleon )
+    find_package(CHAMELEON REQUIRED)
+    if(CHAMELEON_FOUND)
+      set(HAVE_CHAMELEON TRUE)
+      message(STATUS "Found Chameleon")
+    endif(CHAMELEON_FOUND)
+  else(NOT TARGET CHAMELEON::chameleon)
     set(HAVE_CHAMELEON TRUE)
     message(STATUS "Found Chameleon")
-  endif()
-else()
-  set(HAVE_CHAMELEON TRUE)
-    message(STATUS "Found Chameleon")
-endif()
+  endif(NOT TARGET CHAMELEON::chameleon)
+endif(CHAMELEON_ENABLE)
 
 # ========================
-# HMAT-OSS
+# HMAT
 # ========================
-if ( NOT TARGET HMAT::hmat )
-  find_package(HMAT)
-  if(HMAT_FOUND)
+option(HMAT_ENABLE "Use Hmat" OFF)
+if (HMAT_ENABLE)
+  if ( NOT TARGET HMAT::hmat )
+    find_package(HMAT REQUIRED)
+    if(HMAT_FOUND)
     # set_target_properties(HMAT::hmat PROPERTIES
     #   INTERFACE_INCLUDE_DIRECTORIES "${HMAT_INCLUDE_DIRS}"
     #   INTERFACE_COMPILE_DEFINITIONS "${HMAT_DEFINITIONS}"
     #   INTERFACE_LINK_DIRECTORIES "${HMAT_LIBRARY_DIRS}"
     #   INTERFACE_LINK_LIBRARIES "hmat"
     #   )
-    message( STATUS "HMAT: Found" )
+      message( STATUS "HMAT: Found" )
+      set(HAVE_HMAT TRUE)
+    endif(HMAT_FOUND)
+  else(NOT TARGET HMAT::hmat)
     set(HAVE_HMAT TRUE)
-  endif(HMAT_FOUND)
-else()
-  set(HAVE_HMAT TRUE)
-endif()
+  endif(NOT TARGET HMAT::hmat)
+endif(HMAT_ENABLE)
 
 # ========================
 # HLIBPRO
 # ========================
-find_package(HLIBPRO)
-if(HLIBPRO_FOUND)
-    set(HAVE_HLIBPRO TRUE)
-    include_directories(${HLIBPRO_INCLUDE_DIRS})
-endif(HLIBPRO_FOUND)
+option(HLIBPRO_ENABLE "Use HlibPro" OFF)
+if (HLIBPRO_ENABLE)
+  find_package(HLIBPRO REQUIRED)
+  if(HLIBPRO_FOUND)
+      set(HAVE_HLIBPRO TRUE)
+      include_directories(${HLIBPRO_INCLUDE_DIRS})
+  endif(HLIBPRO_FOUND)
+endif(HLIBPRO_ENABLE)
 
 # ========================
 # Lib M
@@ -182,7 +196,6 @@ add_executable(test_FEMBEM ${TEST_SOURCES})
 
 if(HAVE_HMAT)
   target_link_libraries( test_FEMBEM PUBLIC HMAT::hmat )
-  
 endif()
 
 if(HAVE_CHAMELEON)
@@ -195,7 +208,7 @@ endif(HLIBPRO_FOUND)
 
 target_link_libraries(test_FEMBEM PUBLIC
   ${LAPACKE_LIBRARIES}
-  MPI::MPI_C )
+  MPI::MPI_C MPI::MPI_CXX)
 
 if(MKL_FOUND)
     # The start-group/end-group flags must be at the end of the
@@ -209,7 +222,7 @@ if ( M_LIBRARIES )
 endif()
 
 if(composyx_FOUND)
-  target_link_libraries(test_FEMBEM PRIVATE COMPOSYX::composyx)
+  target_link_libraries(test_FEMBEM PUBLIC COMPOSYX::composyx)
 endif()
 
 # ========================

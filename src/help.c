@@ -104,7 +104,7 @@ int printHelp() {
          "     --hmat-val-dump: For blocks above error threshold, dump the faulty block to disk.\n"
          "     FP Compression method: Default is ZFP, it can be changed with : \n"
          "     --hmat-fp-zfp: Using ZFP compression.\n"
-         "     --hmat-fp-sz2: Using SZ2 compression.\n"
+         "     --hmat-fp-sz: Using SZ compression.\n"
          "     --hmat-fp-sz3: Using SZ3 compression.\n"
          "     --hmat-fp-blocs: Number of blocs used for FP compression. If = 0, no compression. Default: 0.\n"
          "     --hmat-fp-compress-full: FP-compress only full blocks. (Default : FP-compress all blocks)\n"
