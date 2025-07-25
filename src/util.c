@@ -871,7 +871,7 @@ int SCAB_Init(int* argc, char*** argv) {
   mpf_hmat_settings.compressionMethod = hmat_compress_aca_plus;
   mpf_hmat_settings.epsilon = 1e-3;
   mpf_hmat_settings.max_leaf_size = -1;
-  mpf_hmat_settings.fpEpsilon = 1e-3;
+  mpf_hmat_settings.fpEpsilon = 1e-4;
   mpf_hmat_settings.fp_nb_blocs = 0;
   mpf_hmat_settings.fp_compressor_type = ZFP_COMPRESSOR;
   mpf_hmat_settings.FPcompressFull = true;
