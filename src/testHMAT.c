@@ -160,6 +160,56 @@ int testHMAT(double * relative_error) {
 
   /* Switch on the various HMAT tests */
 
+
+
+  // ####### COMPRESSION #######
+
+  if(mpf_hmat_settings.fp_nb_blocs > 0 && mpf_hmat_settings.FPcompressBefore)
+  {
+    temps_initial = getTime();
+    Mpf_printf(MPI_COMM_WORLD, "\n**** Applying FP Compression to HMAT...\n") ;
+    hmat_profile_t mat_profile;
+    hmat_FPCompressionRatio_t mat_ratio;
+    hi->FPcompress(hmatrix, mpf_hmat_settings.fpEpsilon, mpf_hmat_settings.fp_nb_blocs, mpf_hmat_settings.fp_compressor_type,  mpf_hmat_settings.FPcompressFull,  mpf_hmat_settings.FPcompressRk);
+
+    temps_final = getTime ();
+    temps_cpu = (temps_final - temps_initial) ;
+    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuFPCompress%s = %f \n", postfix_async, temps_cpu);
+    
+    hi->get_ratio(hmatrix, &mat_ratio);
+    mat_profile = mat_profile;
+    // hi->get_profile(hmatrix, &mat_profile);
+
+    printf("- Compression Ratios : \n");
+    printf(" # Full Blocs : %7.3f, Rk Blocs %7.3f: , Global : %7.3f\n", mat_ratio.fullRatio, mat_ratio.rkRatio, mat_ratio.ratio);
+    
+    printf("- Sizes : \n");
+    printf(" # Full Blocs : %fM, Rk Blocs %fM: , Global : %fM\n", 1e-6*mat_ratio.size_Full, 1e-6*mat_ratio.size_Rk, 1e-6*(mat_ratio.size_Full + mat_ratio.size_Rk));
+    
+    printf("- Sizes compressed: \n");
+    printf(" # Full Blocs : %fM, Rk Blocs %fM: , Global : %fM\n", 1e-6*mat_ratio.size_Full_compressed, 1e-6*mat_ratio.size_Rk_compressed, 1e-6*(mat_ratio.size_Full_compressed + mat_ratio.size_Rk_compressed));
+
+    fprintf(csv_dump, "%f,%f,%f,", mat_ratio.fullRatio, mat_ratio.rkRatio, mat_ratio.ratio);
+
+    // DECOMRPESSION
+    sleep(1); //to make te memory drop visible with top or rss.py
+
+    temps_initial = getTime();
+    
+    hi->FPdecompress(hmatrix);
+    hi->FPdecompress(hmatrix);
+
+    // Just to avoid unused variable warnings
+    mat_profile = mat_profile;
+    //
+
+    temps_final = getTime ();
+    temps_cpu = (temps_final - temps_initial) ;
+    Mpf_printf(MPI_COMM_WORLD,"<PERFTESTS> TpsCpuFPDecompress%s = %f \n", postfix_async, temps_cpu);
+  }
+  // ####### FIN COMPRESSION #######
+
+
   switch(testedAlgo) {
     case _gemvHMAT:
 
@@ -224,6 +274,11 @@ int testHMAT(double * relative_error) {
       }
 
       /* Factorize the H-matrix */
+
+      if(mpf_hmat_settings.FPcompressFacto)
+      {
+        Mpf_printf(MPI_COMM_WORLD, "TODO : APPLY FP COMPRESSION DURING FACTORIZATION !!!\n") ;
+      }
 
       Mpf_printf(MPI_COMM_WORLD, "\n**** Factorizing HMAT...\n") ;
       temps_initial = getTime ();
@@ -292,7 +347,7 @@ int testHMAT(double * relative_error) {
 
       // ####### COMPRESSION #######
 
-      if(mpf_hmat_settings.fp_nb_blocs > 0)
+      if(mpf_hmat_settings.fp_nb_blocs > 0 && mpf_hmat_settings.FPcompressAfter)
       {
         temps_initial = getTime();
         Mpf_printf(MPI_COMM_WORLD, "\n**** Applying FP Compression to HMAT...\n") ;
@@ -320,17 +375,16 @@ int testHMAT(double * relative_error) {
         fprintf(csv_dump, "%f,%f,%f,", mat_ratio.fullRatio, mat_ratio.rkRatio, mat_ratio.ratio);
 
         // DECOMRPESSION
-
-        //sleep(5);
+        sleep(1); //to make te memory drop visible with top or rss.py
+   
         temps_initial = getTime();
         
+        hi->FPdecompress(hmatrix);
         hi->FPdecompress(hmatrix);
 
         // Just to avoid unused variable warnings
         mat_profile = mat_profile;
         //
-
-        //sleep(5);
 
         temps_final = getTime ();
         temps_cpu = (temps_final - temps_initial) ;
@@ -482,10 +536,7 @@ _refineLoop: // Iterative Refinement loop
       break;
   } /* switch(testedAlgo) */
 
-/*hi->FPcompress(hmatrix, mpf_hmat_settings.fpEpsilon, 4, mpf_hmat_settings.fp_compressor_type,  mpf_hmat_settings.FPcompressFull,  mpf_hmat_settings.FPcompressRk);
-sleep(5);
-hi->FPcompress(hmatrix, mpf_hmat_settings.fpEpsilon, 4, mpf_hmat_settings.fp_compressor_type,  mpf_hmat_settings.FPcompressFull,  mpf_hmat_settings.FPcompressRk);
-*/
+
 #ifdef TESTFEMBEM_DUMP_HMAT
   hi->dump_info(hmatrix, "testHMAT_matrix");
 #endif
@@ -501,7 +552,7 @@ hi->FPcompress(hmatrix, mpf_hmat_settings.fpEpsilon, 4, mpf_hmat_settings.fp_com
   Mpf_printf(MPI_COMM_WORLD, "No HMat support.\n") ;
 #endif
 
-  //sleep(5);
+  
   return 0;
 }
 

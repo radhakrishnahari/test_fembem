@@ -326,6 +326,9 @@ struct mpf_hmat_settings_t {
   hmat_FPcompress_t fp_compressor_type;
   bool FPcompressFull;
   bool FPcompressRk;
+  bool FPcompressAfter;
+  bool FPcompressBefore;
+  bool FPcompressFacto;
 };
 _EXTERN_TEST_FEMBEM_ struct mpf_hmat_settings_t mpf_hmat_settings;
 struct mpf_hmat_create_compression_args_t {

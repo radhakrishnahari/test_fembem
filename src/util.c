@@ -876,6 +876,9 @@ int SCAB_Init(int* argc, char*** argv) {
   mpf_hmat_settings.fp_compressor_type = ZFP_COMPRESSOR;
   mpf_hmat_settings.FPcompressFull = true;
   mpf_hmat_settings.FPcompressRk = true;
+  mpf_hmat_settings.FPcompressAfter = true;
+  mpf_hmat_settings.FPcompressBefore = false;
+  mpf_hmat_settings.FPcompressFacto = false;
 
   if(strcmp(hmat_get_version(), HMAT_VERSION))
     Mpf_printf(MPI_COMM_WORLD, "***\n*** hmat version %s (compiled with version %s)\n", hmat_get_version(), HMAT_VERSION);
@@ -956,6 +959,22 @@ int SCAB_Init(int* argc, char*** argv) {
     Mpf_printf(MPI_COMM_WORLD,"[HMat] Applying FP Compression to Rk blocks only\n");
     mpf_hmat_settings.FPcompressFull = false;
   }
+  
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-fp-compress-not-after" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Skipping FP Compression after tested Algorithm\n");
+    mpf_hmat_settings.FPcompressAfter = false;
+  }
+
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-fp-compress-before" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Performing an FP Compression before tested Algorithm\n");
+    mpf_hmat_settings.FPcompressBefore = true;
+  }
+
+  if (MpfArgHasName( argc, *argv, 1, "--hmat-fp-compress-facto" ) > 0) {
+    Mpf_printf(MPI_COMM_WORLD,"[HMat] Performing an FP Compression during factorization\n");
+    mpf_hmat_settings.FPcompressFacto = true;
+  }
+  
 
   Logical rt_set=MPF_FALSE;
   if (MpfArgHasName( argc, *argv, 1, "--hmat-toyrt" ) > 0) {
