@@ -133,7 +133,7 @@ int testHMAT(double * relative_error) {
         doubleToSimple(rhs, vectorSize);
 
       /* Compute the mat.vec product A.rhs -> solHMAT */
-      ierr = hi->gemv('N', Mpf_pone[stype], hmatrix, rhs, Mpf_zero[stype], solHMAT, nbRHS);
+      ierr = hi->gemv('N', Mpf_pone[stype], hmatrix, rhs, Mpf_zero[stype], solHMAT, nbRHS);CHKERRQ(ierr) ;
 
       if (simplePrec) {
         simpleToDouble(solHMAT, vectorSize);
@@ -285,7 +285,7 @@ _refineLoop: // Iterative Refinement loop
           doubleToSimple(solCLA, vectorSize);
           doubleToSimple(solCLA_orig, vectorSize);
         }
-        ierr = hi->gemv('N', Mpf_mone[stype], hmatrix_orig, solCLA, Mpf_pone[stype], solCLA_orig, nbRHS);
+        ierr = hi->gemv('N', Mpf_mone[stype], hmatrix_orig, solCLA, Mpf_pone[stype], solCLA_orig, nbRHS);CHKERRQ(ierr) ;
         if (simplePrec) {
           simpleToDouble(solCLA, vectorSize);
           simpleToDouble(solCLA_orig, vectorSize);
@@ -349,7 +349,7 @@ _refineLoop: // Iterative Refinement loop
       Mpf_printf(MPI_COMM_WORLD, "\n**** Inversing HMAT...\n") ;
       temps_initial = getTime ();
 
-      hi->inverse(hmatrix);
+      ierr = hi->inverse(hmatrix);CHKERRQ(ierr) ;
 
       temps_final = getTime ();
       temps_cpu = (temps_final - temps_initial) ;
@@ -365,7 +365,7 @@ _refineLoop: // Iterative Refinement loop
 
       void *solCLA2 = MpfCalloc(vectorSize, sizeof(D_type)) ; CHKPTRQ(solCLA) ;
       memcpy(solCLA2, solCLA, vectorSize*sizeof(D_type));
-      ierr = hi->gemv('N', Mpf_pone[stype], hmatrix, solCLA2, Mpf_zero[stype], solCLA, nbRHS);
+      ierr = hi->gemv('N', Mpf_pone[stype], hmatrix, solCLA2, Mpf_zero[stype], solCLA, nbRHS);CHKERRQ(ierr) ;
       MpfFree(solCLA2);
 
       if (simplePrec)

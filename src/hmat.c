@@ -496,7 +496,7 @@ HMAT_desc_t *HMAT_generate_matrix( hmat_interface_t *hi ) {
   contextTestFEMBEM *myCtx = MpfCalloc(1, sizeof(contextTestFEMBEM)) ; CHKPTRA(myCtx);
   myCtx->colDim = nbPts;
   ctx.user_context = myCtx;
-  hi->assemble_generic(hmatrix, &ctx);
+  int ierr=hi->assemble_generic(hmatrix, &ctx); CHKERRA(ierr);
 
   hmat_delete_compression(ctx.compression);
 
